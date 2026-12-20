@@ -1,0 +1,64 @@
+# Vulkan rendering bootstrap
+
+See [ADR 0006](../../../docs/decisions/0006-platform-and-vulkan.md) and the
+[First Triangle milestone](../../../docs/milestones/first-triangle.md).
+
+## Responsibilities
+
+- VulkanContext owns instance, surface, physical-device selection, device and queue.
+- VulkanSwapchain owns swapchain image views and presentation semaphores.
+- VulkanRenderer owns the frame synchronization, one on-screen color pass,
+  command recording, submission, and presentation.
+- VulkanGraphicsPipeline owns a concrete graphics pipeline and layout created
+  from caller-supplied SPIR-V.
+- VulkanFrame provides a scoped recording view during the synchronous callback.
+
+The sandbox owns the demo shaders, graphics pipeline selection, clear color and
+draw commands. Its pipelines must be disposed before the renderer; the renderer
+must be disposed before the window. See [ADR 0007](../../../docs/decisions/0007-rendering-and-shader-ownership.md).
+
+## Development prerequisites
+
+The Vulkan backend builds without a shader compiler. To build the sandbox,
+install the LunarG Vulkan SDK separately (the project owner manages installation).
+It provides glslc and the Khronos validation layer for development diagnostics.
+Restart the terminal or IDE after installation so VULKAN_SDK is visible.
+The graphics driver supplies the Vulkan runtime.
+
+Projects that own GLSL sources opt in to the shared
+[shader build target](../../../build/README.md). The sandbox embeds its compiled
+SPIR-V in its own assembly; the backend receives only SPIR-V bytes.
+
+From the repository root:
+
+```sh
+dotnet restore SKALD.slnx
+dotnet build SKALD.slnx -c Debug
+dotnet run --project src/Tools/Skald.Sandbox/Skald.Sandbox.csproj
+dotnet run --project src/Tools/Skald.Sandbox/Skald.Sandbox.csproj -- --frames 120
+```
+
+The sandbox uses a single graphics/present queue, one in-flight frame, dynamic
+rendering and synchronization2. It recreates the swapchain at resize and after
+out-of-date/suboptimal results. Minimized windows skip rendering.
+
+For a controlled Debug smoke run in PowerShell, temporarily isolate the application
+from third-party implicit layers (the explicitly requested Khronos validation
+layer remains enabled):
+
+```powershell
+$env:VK_LOADER_LAYERS_DISABLE = '~implicit~'
+dotnet run --project src/Tools/Skald.Sandbox/Skald.Sandbox.csproj -- --frames 120
+Remove-Item Env:VK_LOADER_LAYERS_DISABLE
+```
+
+Use a dedicated terminal for this check so existing environment overrides are
+not affected. The frame limit only verifies that the requested number of frames
+were presented; inspect diagnostic output for validation errors.
+
+On the initial Windows development machine, a third-party overlay associated
+with VK_LAYER_CHEATHAPPENSLAYER injected unsupported swapchain usage. Disabling
+only that layer also eliminated the observed validation errors. The engine does
+not automatically disable any layers or modify system settings.
+
+Runtime verification and limitations are recorded in the First Triangle milestone.

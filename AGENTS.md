@@ -13,10 +13,11 @@
 
 - Read the applicable `AGENTS.md` files along the path from the repository root to each area you work on, even if your harness does not load them automatically. Keep directory-specific instructions in the closest relevant `AGENTS.md`; do not repeat inherited rules.
 - Inspect existing code, conventions, and documentation before making changes. Keep changes focused on the requested scope and preserve unrelated work.
-- Ask before adding external dependencies or installing development tools. Do not install tools automatically to remove a blocker.
+- Ask before adding external dependencies. External SDKs and development tools are installed by the project owner, not by agents. Report missing tools instead of installing them.
 - The project owner controls Git history and the index until a different workflow is explicitly agreed. Do not stage, unstage, commit, push, create or switch branches, rewrite history, or discard changes. Read-only Git inspection is allowed.
 - Use LF line endings for text files on every platform, as configured in `.gitattributes` and `.editorconfig`. Declare actual binary file formats explicitly as `binary` in `.gitattributes` when introduced; add only necessary exceptions to the defaults.
 - Use JetBrains Rider's default C# code style as the baseline, including its default file and type member layout. Shared overrides are defined in `.editorconfig`; use braces for control statements and do not compress multiple statements onto one line. Apply the relevant formatting and verify code after changes.
+- C# namespaces reflect logical responsibilities, not physical directory layout. Do not change namespaces merely to match folders or when moving files between folders.
 
 ## MSBuild configuration
 
@@ -37,6 +38,7 @@
 ## Knowledge and skills
 
 - Keep repository-wide instructions concise. Record subsystem-specific rules in nested `AGENTS.md` files, durable technical decisions in scoped documentation, and repeatable workflows in skills.
+- Use `docs/roadmap.md` and the relevant milestone document to establish current scope. Record owner-approved architectural and engineering decisions in `docs/decisions/`; do not treat unresolved roadmap questions as accepted decisions.
 - The shared skill catalog and harness integration convention are in `.ai/README.md`. Load only the skills and references relevant to the task, using the canonical source if automatic discovery is unavailable.
 - Use `skald-dotnet` for C#/.NET implementation or refactoring and `skald-verify` to verify changes to code, automation, build configuration, or shared skills.
 - Write committed project instructions and technical documentation in English. Communicate with the project owner in their preferred language.

@@ -10,3 +10,10 @@ SKALD is an in-house game engine built in C# on .NET, targeting .NET 11 for both
 - Optimize based on correctness tests and representative benchmarks, not assumptions. Use unsafe code when required for native interoperability or when its performance benefits are demonstrated.
 
 SKALD is in the early stages of development.
+
+## Development
+
+- [Roadmap](docs/roadmap.md)
+- [First Triangle milestone](docs/milestones/first-triangle.md)
+- [Architecture decision records](docs/decisions/README.md)
+- [Vulkan rendering bootstrap and development setup](src/Rendering/Skald.Rendering.Vulkan/README.md)

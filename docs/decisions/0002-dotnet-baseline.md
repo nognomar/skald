@@ -1,0 +1,21 @@
+# ADR 0002: C# and .NET technology baseline
+
+**Status:** Accepted  
+**Recorded:** 2026-12-21
+
+## Context
+
+The project owner has substantial C#/.NET experience. A single primary language for engine and gameplay code simplifies iteration, tooling, debugging, and maintenance; a separate native-language core would add an additional boundary and development toolchain before a concrete need has been demonstrated.
+
+## Decision
+
+Use C# and .NET 11 for both SKALD's engine and gameplay code. Use native interoperability for capabilities that require it, such as graphics APIs. Evaluate Native AOT for components and deployment scenarios where it is appropriate; do not enable it globally or presume every component requires it.
+
+Prefer native .NET SDK file-based C# applications for standalone repository automation, without requiring a separate script host.
+
+## Consequences
+
+- Target `net11.0` through shared MSBuild configuration and select the SDK via `global.json`.
+- Evaluate interop libraries and dependencies against our .NET, deployment, correctness, and maintenance constraints.
+- Manage native resource ownership and ABI requirements explicitly.
+- Make any performance-driven departure from the baseline evidence-based, as described in [ADR 0004](0004-performance-policy.md).

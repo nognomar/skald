@@ -1,0 +1,25 @@
+# Decision log
+
+This directory contains concise Architecture Decision Records (ADRs) for SKALD. A decision becomes accepted only after the project owner agrees to it. A roadmap item or proposed implementation is not evidence of an accepted decision.
+
+## Accepted decisions
+
+| ID   | Decision                                                                  | Status   |
+|------|---------------------------------------------------------------------------|----------|
+| 0001 | [Game-driven in-house engine](0001-game-driven-engine.md)                 | Accepted |
+| 0002 | [C# and .NET technology baseline](0002-dotnet-baseline.md)                | Accepted |
+| 0003 | [Repository and build layout](0003-repository-and-build-layout.md)        | Accepted |
+| 0004 | [Evidence-driven performance and unsafe code](0004-performance-policy.md) | Accepted |
+| 0005 | [Harness-agnostic agent infrastructure](0005-agent-infrastructure.md)     | Accepted |
+| 0006 | [SDL3 platform and Vulkan rendering](0006-platform-and-vulkan.md)         | Accepted |
+| 0007 | [Rendering and shader ownership](0007-rendering-and-shader-ownership.md)  | Accepted |
+
+## Convention
+
+- Name records `NNNN-short-title.md`, with monotonically increasing IDs.
+- Record the context, decision, rationale, consequences, and status. A recorded date is not necessarily the original discussion date.
+- Use `Proposed`, `Accepted`, `Rejected`, or `Superseded` to distinguish status. Reference the replacement for superseded decisions; preserve history rather than silently rewriting accepted decisions.
+- Record decisions that materially affect architecture, tooling, or engineering policy. Keep ordinary implementation notes near the code and task-specific acceptance criteria in the relevant milestone.
+- Update the index when adding or superseding a record.
+
+The [First Triangle milestone](../milestones/first-triangle.md) tracks implementation and verification of ADR 0006.

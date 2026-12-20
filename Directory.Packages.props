@@ -3,4 +3,8 @@
         <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
         <CentralPackageVersionOverrideEnabled>false</CentralPackageVersionOverrideEnabled>
     </PropertyGroup>
+    <ItemGroup>
+        <PackageVersion Include="ppy.SDL3-CS" Version="2026.1217.0"/>
+        <PackageVersion Include="Vortice.Vulkan" Version="3.4.0"/>
+    </ItemGroup>
 </Project>

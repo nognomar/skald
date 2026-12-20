@@ -1,3 +1,11 @@
 <Solution>
-  <Project Path="src/Scald.Dummy/Scald.Dummy.csproj" />
+    <Folder Name="/Platform/">
+        <Project Path="src/Platform/Skald.Platform.Sdl/Skald.Platform.Sdl.csproj"/>
+    </Folder>
+    <Folder Name="/Rendering/">
+        <Project Path="src/Rendering/Skald.Rendering.Vulkan/Skald.Rendering.Vulkan.csproj"/>
+    </Folder>
+    <Folder Name="/Tools/">
+        <Project Path="src/Tools/Skald.Sandbox/Skald.Sandbox.csproj"/>
+    </Folder>
 </Solution>

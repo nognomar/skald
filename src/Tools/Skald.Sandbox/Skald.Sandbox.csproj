@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../Platform/Skald.Platform.Sdl/Skald.Platform.Sdl.csproj"/>
+        <ProjectReference Include="../../Rendering/Skald.Rendering.Vulkan/Skald.Rendering.Vulkan.csproj"/>
+        <Shader Include="Shaders/triangle.vert;Shaders/triangle.frag"/>
+    </ItemGroup>
+    <Import Project="../../../build/Skald.Shaders.targets"/>
+</Project>

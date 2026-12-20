@@ -1,0 +1,25 @@
+<Project>
+    <PropertyGroup>
+        <GlslcPath Condition="'$(GlslcPath)' == '' and '$(VULKAN_SDK)' != '' and '$(OS)' == 'Windows_NT'">$(VULKAN_SDK)/Bin/glslc.exe</GlslcPath>
+        <GlslcPath Condition="'$(GlslcPath)' == '' and '$(VULKAN_SDK)' != ''">$(VULKAN_SDK)/bin/glslc</GlslcPath>
+        <GlslcPath Condition="'$(GlslcPath)' == ''">glslc</GlslcPath>
+    </PropertyGroup>
+    <Target Name="CompileShaders"
+            BeforeTargets="AssignTargetPaths"
+            Condition="'$(DesignTimeBuild)' != 'true' and '@(Shader)' != ''">
+        <ItemGroup>
+            <_CompiledShader Include="@(Shader->'$(IntermediateOutputPath)Shaders/%(Filename)%(Extension).spv')"/>
+        </ItemGroup>
+        <RemoveDuplicates Inputs="@(_CompiledShader)">
+            <Output TaskParameter="Filtered" ItemName="_UniqueCompiledShader"/>
+        </RemoveDuplicates>
+        <Error Condition="'@(_UniqueCompiledShader->Count())' != '@(Shader->Count())'"
+               Text="Shader filenames must be unique within a project."/>
+        <MakeDir Directories="$(IntermediateOutputPath)Shaders"/>
+        <Exec Command="&quot;$(GlslcPath)&quot; --target-env=vulkan1.3 &quot;%(Shader.FullPath)&quot; -o &quot;$(IntermediateOutputPath)Shaders/%(Shader.Filename)%(Shader.Extension).spv&quot;"/>
+        <ItemGroup>
+            <EmbeddedResource Include="@(_CompiledShader)" LogicalName="$(RootNamespace).Shaders.%(_CompiledShader.Filename)%(_CompiledShader.Extension)"/>
+            <FileWrites Include="@(_CompiledShader)"/>
+        </ItemGroup>
+    </Target>
+</Project>
