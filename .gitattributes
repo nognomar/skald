@@ -1,0 +1,2 @@
+# Normalize text files to LF on every platform; declare binary formats explicitly as needed.
+* text=auto eol=lf
