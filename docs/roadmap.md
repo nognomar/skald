@@ -24,6 +24,15 @@ The roadmap describes outcomes, not a fixed dependency graph or delivery schedul
 
 Stages 1 and 2 form the first executable milestone. See [First Triangle](milestones/first-triangle.md) for scope, open decisions, and acceptance checks.
 
+## Next engineering milestone: First Cube
+
+The first increment of Stage 3 is [First Cube](milestones/first-cube.md):
+GPU geometry buffers, indexed rendering, transforms, perspective camera,
+shader push constants, and depth-tested rendering of multiple colored cubes.
+The plan is approved and implementation has not started. Coordinate and
+mathematical conventions are in [ADR 0008](decisions/0008-spatial-coordinate-conventions.md).
+After First Cube, continue Stage 3 with textures, basic materials, and lighting.
+
 ## First playable vertical slice
 
 The next meaningful product milestone combines the smallest useful parts of stages 3–6: load a simple authored room from the chosen asset pipeline, display it with basic materials and lighting, and walk around it in first person. This is a practical way to discover the next engineering needs without inventing the entire world or gameplay architecture up front.

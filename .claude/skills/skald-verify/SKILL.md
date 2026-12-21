@@ -7,7 +7,7 @@ description: Verify SKALD changes with appropriate formatting, builds, tests, re
 
 ## Determine the scope
 
-1. Read applicable `AGENTS.md` files and the task's acceptance criteria. Inspect changed files and existing verification instructions. Read-only Git inspection is allowed; do not alter the index or history.
+1. Review the task's acceptance criteria. Inspect changed files and existing verification instructions. Read-only Git inspection is allowed; do not alter the index or history.
 2. Identify the actual affected projects, scripts, tests, runtime behavior, and required configurations. Discover the repository's current build and test commands rather than assuming a solution, test framework, runner, or benchmark project exists.
 3. Select the smallest set of checks that covers changed behavior and affected dependents. For a bug fix, add or update a regression test where practical. Pure documentation changes need only relevant content and link checks; do not run an unrelated build just to report one.
 

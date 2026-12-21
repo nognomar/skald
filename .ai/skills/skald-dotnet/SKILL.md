@@ -7,7 +7,7 @@ description: Develop C# and .NET 11 code for SKALD, including engine and gamepla
 
 ## Before editing
 
-1. Read the applicable `AGENTS.md` files and the root `.editorconfig`. Inspect neighboring code and any relevant accepted technical decisions. For script work, also read `scripts/AGENTS.md` and `scripts/README.md`.
+1. Inspect the root `.editorconfig`, neighboring code, and any relevant accepted technical decisions. For script work, also read `scripts/README.md`.
 2. Inspect the actual SDK, project configuration, and existing dependencies. Target .NET 11; use the project's selected language version and supported APIs. Confirm availability before using newly introduced APIs or tooling.
 3. Identify the behavior to implement or preserve, the affected ownership/lifetime boundaries, and the smallest testable change. Discuss architectural changes with the owner rather than introducing a new subsystem through a refactor.
 

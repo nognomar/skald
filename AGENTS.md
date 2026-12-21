@@ -11,7 +11,7 @@
 
 ## Working in the repository
 
-- Read the applicable `AGENTS.md` files along the path from the repository root to each area you work on, even if your harness does not load them automatically. Keep directory-specific instructions in the closest relevant `AGENTS.md`; do not repeat inherited rules.
+- Keep directory-specific instructions in the closest relevant `AGENTS.md`; do not repeat inherited rules.
 - Inspect existing code, conventions, and documentation before making changes. Keep changes focused on the requested scope and preserve unrelated work.
 - Ask before adding external dependencies. External SDKs and development tools are installed by the project owner, not by agents. Report missing tools instead of installing them.
 - The project owner controls Git history and the index until a different workflow is explicitly agreed. Do not stage, unstage, commit, push, create or switch branches, rewrite history, or discard changes. Read-only Git inspection is allowed.

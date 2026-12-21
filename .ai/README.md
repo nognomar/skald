@@ -23,7 +23,8 @@ Add subsystem-specific skills only after real recurring workflows emerge. Do not
 
 ## Harness integration
 
-Keep `AGENTS.md` as the single source of project instructions. Use directory-local files to scope rules. Codex reads `AGENTS.md` directly; recent Claude Code versions can also read it directly. Configure Claude Code to read AGENTS.md (and keep it enabled if local Claude instructions exist). For older Claude versions, a `CLAUDE.md` containing an `@AGENTS.md` import in the same directory is a compatibility adapter, not a second source of instructions.
+Keep `AGENTS.md` as the single source of project instructions. Use directory-local files to scope rules. Loading the applicable root and directory-local instructions is the responsibility of the harness; project instructions and skill workflows assume this context is already available. Codex reads `AGENTS.md` directly; recent Claude Code versions can also read it directly. Configure Claude Code to read AGENTS.md (and
+keep it enabled if local Claude instructions exist). For older Claude versions, a `CLAUDE.md` containing an `@AGENTS.md` import in the same directory is a compatibility adapter, not a second source of instructions.
 
 Use generated, byte-identical skill directories for native discovery:
 
