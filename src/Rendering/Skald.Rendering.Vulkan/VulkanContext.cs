@@ -62,6 +62,18 @@ internal sealed unsafe class VulkanContext : IDisposable
         private set;
     }
 
+    public VkPhysicalDeviceLimits Limits
+    {
+        get;
+        private set;
+    }
+
+    public VkPhysicalDeviceMemoryProperties MemoryProperties
+    {
+        get;
+        private set;
+    }
+
     public void Dispose()
     {
         if (_deviceApi != null)
@@ -273,6 +285,9 @@ internal sealed unsafe class VulkanContext : IDisposable
 
             PhysicalDevice = device;
             QueueFamily = queueFamily;
+            Limits = properties.limits;
+            InstanceApi.vkGetPhysicalDeviceMemoryProperties(device, out var memoryProperties);
+            MemoryProperties = memoryProperties;
             Console.WriteLine($"Vulkan device: {Marshal.PtrToStringUTF8((nint)properties.deviceName)} ({properties.apiVersion})");
             return;
         }

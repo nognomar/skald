@@ -13,7 +13,7 @@ The roadmap describes outcomes, not a fixed dependency graph or delivery schedul
 | 0. Foundation          | Complete           | Shared .NET configuration, a working solution, centralized build outputs, repository conventions, and a verified skill synchronization workflow. The initial repository commit exists. |
 | 1. Platform            | Complete (Windows) | An application can open and close a window, process events, and measure elapsed frame time.                                                                                            |
 | 2. Rendering bootstrap | Complete (Windows) | A Vulkan application presents a triangle, handles resize/minimize/restore, and shuts down cleanly.                                                                                     |
-| 3. 3D rendering        | Next               | A camera can view geometry with textures, basic materials, and lighting.                                                                                                               |
+| 3. 3D rendering        | In progress        | A camera can view geometry with textures, basic materials, and lighting.                                                                                                               |
 | 4. World               | Planned            | An environment can be represented, loaded, and updated with well-defined transforms and resource lifetimes.                                                                            |
 | 5. Asset pipeline      | Planned            | The game can import and consume the required models, textures, and material data from its authoring workflow. Bring this work forward where it unlocks the first 3D scene.             |
 | 6. Playable scene      | Planned            | A first-person player can explore a small authored location with movement, camera control, and basic collision.                                                                        |
@@ -24,14 +24,19 @@ The roadmap describes outcomes, not a fixed dependency graph or delivery schedul
 
 Stages 1 and 2 form the first executable milestone. See [First Triangle](milestones/first-triangle.md) for scope, open decisions, and acceptance checks.
 
-## Next engineering milestone: First Cube
+## Engineering milestone: First Cube
 
 The first increment of Stage 3 is [First Cube](milestones/first-cube.md):
 GPU geometry buffers, indexed rendering, transforms, perspective camera,
 shader push constants, and depth-tested rendering of multiple colored cubes.
-The plan is approved and implementation has not started. Coordinate and
+Implementation is in progress; see the milestone for verified steps. Coordinate and
 mathematical conventions are in [ADR 0008](decisions/0008-spatial-coordinate-conventions.md).
 After First Cube, continue Stage 3 with textures, basic materials, and lighting.
+
+## Next engineering milestone: Runtime Infrastructure
+
+Before resuming First Cube step 3.2, complete [Runtime Infrastructure](milestones/runtime-infrastructure.md): a narrow runtime file system boundary, a measured, bounded logging subsystem named Skald.Logging, and source-generated application composition through Skald.DependencyInjection. The accepted direction is in [ADR 0009](decisions/0009-runtime-file-system-and-logging.md)
+and [ADR 0011](decisions/0011-compile-time-dependency-injection.md). Resume First Cube after verifying the existing rendering baseline with these facilities.
 
 ## First playable vertical slice
 

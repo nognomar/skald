@@ -14,6 +14,9 @@ This directory contains concise Architecture Decision Records (ADRs) for SKALD. 
 | 0006 | [SDL3 platform and Vulkan rendering](0006-platform-and-vulkan.md)                         | Accepted |
 | 0007 | [Rendering and shader ownership](0007-rendering-and-shader-ownership.md)                  | Accepted |
 | 0008 | [Spatial coordinate and mathematical conventions](0008-spatial-coordinate-conventions.md) | Accepted |
+| 0009 | [Runtime file system and logging](0009-runtime-file-system-and-logging.md)                | Accepted |
+| 0010 | [Isolation of third-party dependencies](0010-third-party-dependency-isolation.md)         | Accepted |
+| 0011 | [Compile-time dependency injection](0011-compile-time-dependency-injection.md)            | Accepted |
 
 ## Convention
 
@@ -24,3 +27,5 @@ This directory contains concise Architecture Decision Records (ADRs) for SKALD. 
 - Update the index when adding or superseding a record.
 
 The [First Triangle milestone](../milestones/first-triangle.md) tracks implementation and verification of ADRs 0006 and 0007. The [First Cube milestone](../milestones/first-cube.md) introduces the first 3D geometry and verifies the conventions of ADR 0008.
+
+The [Runtime Infrastructure milestone](../milestones/runtime-infrastructure.md) implements ADRs 0009 and 0011 before First Cube step 3.2.

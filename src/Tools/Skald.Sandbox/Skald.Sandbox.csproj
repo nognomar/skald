@@ -5,7 +5,7 @@
     <ItemGroup>
         <ProjectReference Include="../../Platform/Skald.Platform.Sdl/Skald.Platform.Sdl.csproj"/>
         <ProjectReference Include="../../Rendering/Skald.Rendering.Vulkan/Skald.Rendering.Vulkan.csproj"/>
-        <Shader Include="Shaders/triangle.vert;Shaders/triangle.frag"/>
+        <Shader Include="Shaders/triangle.vert;Shaders/triangle.frag;Shaders/vertex_color.vert"/>
     </ItemGroup>
     <Import Project="../../../build/Skald.Shaders.targets"/>
 </Project>

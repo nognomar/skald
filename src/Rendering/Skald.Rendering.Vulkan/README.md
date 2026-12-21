@@ -10,12 +10,16 @@ See [ADR 0006](../../../docs/decisions/0006-platform-and-vulkan.md) and the
 - VulkanRenderer owns the frame synchronization, one on-screen color pass,
   command recording, submission, and presentation.
 - VulkanGraphicsPipeline owns a concrete graphics pipeline and layout created
-  from caller-supplied SPIR-V.
+  from caller-supplied SPIR-V and an optional VulkanVertexLayout.
+- VulkanBuffer owns a buffer and its dedicated device memory. VulkanMemory selects
+  memory types from actual requirements; it is not a general-purpose allocator.
+- VulkanRenderer.CreateVertexBuffer uploads static data through a staging buffer
+  on the graphics queue and waits for the copy before returning.
 - VulkanFrame provides a scoped recording view during the synchronous callback.
 
-The sandbox owns the demo shaders, graphics pipeline selection, clear color and
-draw commands. Its pipelines must be disposed before the renderer; the renderer
-must be disposed before the window. See [ADR 0007](../../../docs/decisions/0007-rendering-and-shader-ownership.md).
+The sandbox owns the demo shaders, vertex types and layouts, geometry, graphics
+pipeline selection, clear color and draw commands. Its pipelines and buffers must
+be disposed before the renderer; the renderer must be disposed before the window. See [ADR 0007](../../../docs/decisions/0007-rendering-and-shader-ownership.md).
 
 ## Development prerequisites
 
@@ -36,7 +40,12 @@ dotnet restore SKALD.slnx
 dotnet build SKALD.slnx -c Debug
 dotnet run --project src/Tools/Skald.Sandbox/Skald.Sandbox.csproj
 dotnet run --project src/Tools/Skald.Sandbox/Skald.Sandbox.csproj -- --frames 120
+dotnet run --project src/Tools/Skald.Sandbox/Skald.Sandbox.csproj -- --scene generated-triangle --frames 120
 ```
+
+The default `vertex-triangle` scene supplies the triangle through a vertex buffer.
+The `generated-triangle` scene keeps the shader-generated First Triangle as a
+regression check for pipelines without vertex input; both render identical images.
 
 The sandbox uses a single graphics/present queue, one in-flight frame, dynamic
 rendering and synchronization2. It recreates the swapchain at resize and after

@@ -1,6 +1,6 @@
 # Milestone 2: First Cube
 
-**Status:** Next - approved plan; implementation not started.
+**Status:** In progress - step 3.1 verified on Windows; paused before 3.2 for [Runtime Infrastructure](runtime-infrastructure.md).
 
 ## Goal
 
@@ -49,17 +49,17 @@ controls the Git index and commits; agents do not commit.
 
 ### 3.1 GPU buffers and vertex input
 
-- [ ] Implement explicit ownership of VkBuffer and its bound VkDeviceMemory,
+- [x] Implement explicit ownership of VkBuffer and its bound VkDeviceMemory,
   including failure cleanup. Select memory types from actual requirements
   and property flags; track allocation sizes, mapping and CPU/GPU visibility.
-- [ ] Implement the minimum staging upload path for static geometry using
+- [x] Implement the minimum staging upload path for static geometry using
   the existing graphics queue. Handle non-coherent memory correctly if used;
   synchronize copy completion and subsequent vertex/index access. Do not
   release staging memory while a copy references it.
-- [ ] Extend pipeline creation with explicit vertex binding/attribute
+- [x] Extend pipeline creation with explicit vertex binding/attribute
   descriptions and the frame API with vertex-buffer binding. Keep pipelines
   that generate vertices in shaders working without vertex input.
-- [ ] Exercise the new path with the existing colored triangle, but provide
+- [x] Exercise the new path with the existing colored triangle, but provide
   its positions and colors through a Vertex Buffer rather than gl_VertexIndex
   lookup. Keep demo-specific types and shader data with the consumer.
 
@@ -180,5 +180,61 @@ milestone.
 
 ## Implementation evidence
 
-None yet. Start with 3.1 and verify the real vertex-buffer triangle before
-moving on. The owner has approved the plan, not yet requested implementation.
+### 3.1 GPU buffers and vertex input
+
+Verified on Windows x64, NVIDIA GeForce RTX 4080 SUPER (driver Vulkan 1.4.357),
+.NET SDK 11.0.101, Vulkan SDK 1.4.370.0.
+
+Implementation choices:
+
+- VulkanBuffer owns one VkBuffer and one dedicated VkDeviceMemory allocation,
+  records requested and allocated sizes, usage, and the selected memory
+  properties, and releases partially created state on failure. VulkanMemory
+  selects the first allowed memory type with the required flags, preferring
+  one that also has the preferred flags.
+- VulkanRenderer.CreateVertexBuffer copies static data through a host-visible
+  staging buffer (coherent preferred; otherwise flushed) into a buffer that
+  prefers, but does not require, device-local memory. The one-time copy runs on
+  the existing graphics queue with a transfer-to-vertex-input buffer barrier;
+  the call waits on a fence before releasing the staging buffer. Uploads are
+  rejected during frame recording.
+- VulkanVertexLayout carries caller-defined binding/attribute descriptions,
+  rejects duplicate or dangling declarations, and is checked against device
+  vertex input limits and vertex-buffer format support when a pipeline is
+  created. Pipelines without a layout keep an empty vertex input state.
+- VulkanFrame.BindVertexBuffer checks ownership, usage, offset and binding; Draw
+  rejects a pipeline whose declared bindings have not been bound in the frame.
+- The sandbox owns ColorVertex, its layout, the vertex_color.vert shader and the
+  triangle data. `--scene vertex-triangle` (default) uses the vertex buffer;
+  `--scene generated-triangle` retains the shader-generated regression path.
+
+Checks:
+
+- Debug and Release solution builds passed with no warnings. The Vulkan project
+  also built with VULKAN_SDK unset and an invalid GlslcPath.
+- All three SPIR-V modules passed spirv-val (Vulkan 1.3) in both configurations.
+- With implicit layers isolated as documented by First Triangle, Debug (validation enabled) and Release presented 120 frames for each scene and
+  exited with code 0. No Khronos validation messages were reported; only the
+  known loader messages about stale OBS registrations and disabled layers.
+- The 60-byte vertex buffer (64-byte allocation) was placed in DeviceLocal
+  memory. Screenshot layer captures of frame 1 for both scenes matched the
+  First Triangle baseline byte-for-byte (SHA-256
+  EEC5E2459F8558CE02390B957C3EDCE49A439E9D6A0AB5609EEEC538C2939D2D).
+- A Debug lifecycle probe for each scene resized the window to 924x601 drawable
+  pixels, minimized, restored and closed it, exiting with code 0 (149 and 144
+  frames) without validation messages.
+- Invalid scene or frame arguments exit with code 2.
+- Folder-based whitespace verification passed. Solution style verification ran;
+  it reported only informational suggestions (primary constructors, collection
+  expressions, a readonly ref-struct member) that match existing code patterns.
+
+Limitations:
+
+- Runs with VK_KHRONOS_VALIDATION_VALIDATE_SYNC=true reported nothing, but a
+  probe with the upload barrier deliberately removed also reported nothing.
+  Synchronization validation coverage of the upload path is therefore
+  unconfirmed; the barrier is based on the specification's requirements.
+- The non-coherent staging flush path did not run on this device, which offers
+  host-coherent memory. Upload failure paths were not exercised at runtime.
+- No automated unit tests were added: the repository has no test project or
+  test framework, and adding one requires the owner's approval.

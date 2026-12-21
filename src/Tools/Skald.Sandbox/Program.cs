@@ -3,19 +3,44 @@ using Skald.Platform.Sdl;
 using Skald.Rendering.Vulkan;
 using Skald.Sandbox;
 
+const string vertexTriangleScene = "vertex-triangle";
+const string generatedTriangleScene = "generated-triangle";
+
 var frameLimit = 0;
-if (args.Length != 0 &&
-    (args.Length != 2 || args[0] != "--frames" || !int.TryParse(args[1], out frameLimit) || frameLimit <= 0))
+var sceneName = vertexTriangleScene;
+var validArguments = args.Length % 2 == 0;
+for (var i = 0; validArguments && i < args.Length; i += 2)
 {
-    Console.Error.WriteLine("Usage: Skald.Sandbox [--frames positive-count]");
+    switch (args[i])
+    {
+        case "--frames":
+            validArguments = int.TryParse(args[i + 1], out frameLimit) && frameLimit > 0;
+            break;
+        case "--scene":
+            sceneName = args[i + 1];
+            validArguments = sceneName is vertexTriangleScene or generatedTriangleScene;
+            break;
+        default:
+            validArguments = false;
+            break;
+    }
+}
+
+if (!validArguments)
+{
+    Console.Error.WriteLine(
+        $"Usage: Skald.Sandbox [--scene {vertexTriangleScene}|{generatedTriangleScene}] [--frames positive-count]");
     return 2;
 }
 
 try
 {
-    using var window = new SdlWindow("SKALD - First Triangle", 1280, 720);
+    using var window = new SdlWindow($"SKALD - First Triangle ({sceneName})", 1280, 720);
     using var renderer = new VulkanRenderer(window.GetVulkanInstanceExtensions(), window.CreateVulkanSurface);
-    using var triangle = new TriangleRenderer(renderer);
+    Console.WriteLine($"Scene: {sceneName}");
+    using ISandboxScene triangle = sceneName == generatedTriangleScene
+        ? new TriangleRenderer(renderer)
+        : new VertexBufferTriangleRenderer(renderer);
     var timer = Stopwatch.StartNew();
     var previousSize = (Width: 0, Height: 0);
     var wasMinimized = false;

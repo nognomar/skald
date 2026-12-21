@@ -6,8 +6,8 @@ namespace Skald.Rendering.Vulkan;
 /// <summary>
 /// Owns a graphics pipeline and its layout. Dispose before its renderer.
 /// Do not dispose a pipeline referenced by a frame that is still being recorded.
-/// The initial implementation supports a single color attachment and vertex-index
-/// generated geometry without vertex buffers or descriptors.
+/// The implementation supports a single color attachment, no descriptors, and either
+/// shader-generated vertices or caller-described vertex buffer input.
 /// </summary>
 public sealed unsafe class VulkanGraphicsPipeline : IDisposable
 {
@@ -16,16 +16,19 @@ public sealed unsafe class VulkanGraphicsPipeline : IDisposable
     private VkPipelineLayout _pipelineLayout;
 
     internal VulkanGraphicsPipeline(VulkanContext context, VkFormat colorFormat,
-        ReadOnlySpan<byte> vertexShader, ReadOnlySpan<byte> fragmentShader, VkPrimitiveTopology topology)
+        ReadOnlySpan<byte> vertexShader, ReadOnlySpan<byte> fragmentShader, VkPrimitiveTopology topology,
+        VulkanVertexLayout? vertexLayout)
     {
         _context = context;
         ColorFormat = colorFormat;
+        VertexLayout = vertexLayout;
+        vertexLayout?.Validate(context);
 
         try
         {
             var layoutInfo = new VkPipelineLayoutCreateInfo();
             Check(Device.vkCreatePipelineLayout(&layoutInfo, out _pipelineLayout), "Create pipeline layout");
-            CreatePipeline(vertexShader, fragmentShader, topology);
+            CreatePipeline(vertexShader, fragmentShader, topology, vertexLayout);
         }
         catch
         {
@@ -35,6 +38,12 @@ public sealed unsafe class VulkanGraphicsPipeline : IDisposable
     }
 
     public VkFormat ColorFormat
+    {
+        get;
+    }
+
+    /// <summary>The vertex input layout, or null if the vertex shader generates its vertices.</summary>
+    public VulkanVertexLayout? VertexLayout
     {
         get;
     }
@@ -74,7 +83,8 @@ public sealed unsafe class VulkanGraphicsPipeline : IDisposable
         return _pipeline;
     }
 
-    private void CreatePipeline(ReadOnlySpan<byte> vertexShader, ReadOnlySpan<byte> fragmentShader, VkPrimitiveTopology topology)
+    private void CreatePipeline(ReadOnlySpan<byte> vertexShader, ReadOnlySpan<byte> fragmentShader, VkPrimitiveTopology topology,
+        VulkanVertexLayout? vertexLayout)
     {
         var vertex = CreateShader(vertexShader, "vertex");
         VkShaderModule fragment = default;
@@ -82,7 +92,11 @@ public sealed unsafe class VulkanGraphicsPipeline : IDisposable
         {
             fragment = CreateShader(fragmentShader, "fragment");
 
+            var bindings = vertexLayout != null ? vertexLayout.Bindings : default;
+            var attributes = vertexLayout != null ? vertexLayout.Attributes : default;
             fixed (byte* entry = "main"u8)
+            fixed (VkVertexInputBindingDescription* bindingPointer = bindings)
+            fixed (VkVertexInputAttributeDescription* attributePointer = attributes)
             {
                 var stages = stackalloc VkPipelineShaderStageCreateInfo[2];
                 stages[0] = new VkPipelineShaderStageCreateInfo
@@ -97,7 +111,13 @@ public sealed unsafe class VulkanGraphicsPipeline : IDisposable
                     module = fragment,
                     pName = entry
                 };
-                var vertexInput = new VkPipelineVertexInputStateCreateInfo();
+                var vertexInput = new VkPipelineVertexInputStateCreateInfo
+                {
+                    vertexBindingDescriptionCount = (uint)bindings.Length,
+                    pVertexBindingDescriptions = bindingPointer,
+                    vertexAttributeDescriptionCount = (uint)attributes.Length,
+                    pVertexAttributeDescriptions = attributePointer
+                };
                 var assembly = new VkPipelineInputAssemblyStateCreateInfo
                 {
                     topology = topology

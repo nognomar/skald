@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Vortice.Vulkan;
 using static Skald.Rendering.Vulkan.VulkanContext;
 using static Vortice.Vulkan.Vulkan;
@@ -6,7 +7,7 @@ namespace Skald.Rendering.Vulkan;
 
 /// <summary>
 /// Owns the Vulkan context, swapchain and single in-flight frame.
-/// Use on the main thread; dispose consumer-owned pipelines before this renderer,
+/// Use on the main thread; dispose consumer-owned pipelines and buffers before this renderer,
 /// and dispose this renderer before destroying the native window.
 /// </summary>
 public sealed unsafe class VulkanRenderer : IDisposable
@@ -95,11 +96,28 @@ public sealed unsafe class VulkanRenderer : IDisposable
         }
     }
 
+    /// <summary>
+    /// Creates a graphics pipeline. Without a vertex layout, the vertex shader must generate its
+    /// vertices, for example from gl_VertexIndex.
+    /// </summary>
     public VulkanGraphicsPipeline CreateGraphicsPipeline(VkFormat colorFormat,
-        ReadOnlySpan<byte> vertexShader, ReadOnlySpan<byte> fragmentShader, VkPrimitiveTopology topology)
+        ReadOnlySpan<byte> vertexShader, ReadOnlySpan<byte> fragmentShader, VkPrimitiveTopology topology,
+        VulkanVertexLayout? vertexLayout = null)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        return new VulkanGraphicsPipeline(_context, colorFormat, vertexShader, fragmentShader, topology);
+        return new VulkanGraphicsPipeline(_context, colorFormat, vertexShader, fragmentShader, topology, vertexLayout);
+    }
+
+    /// <summary>
+    /// Creates a vertex buffer holding a copy of static vertex data, preferably in device-local memory.
+    /// The upload uses a host-visible staging buffer on the graphics queue and completes before
+    /// this method returns. Call outside frame recording.
+    /// </summary>
+    public VulkanBuffer CreateVertexBuffer<T>(ReadOnlySpan<T> vertices)
+        where T : unmanaged
+    {
+        return CreateStaticBuffer(MemoryMarshal.AsBytes(vertices), VkBufferUsageFlags.VertexBuffer,
+            VkPipelineStageFlags2.VertexAttributeInput, VkAccessFlags2.VertexAttributeRead);
     }
 
     /// <summary>
@@ -128,6 +146,122 @@ public sealed unsafe class VulkanRenderer : IDisposable
         finally
         {
             _recording = false;
+        }
+    }
+
+    private VulkanBuffer CreateStaticBuffer(ReadOnlySpan<byte> data, VkBufferUsageFlags usage,
+        VkPipelineStageFlags2 consumerStage, VkAccessFlags2 consumerAccess)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_recording || _faulted)
+        {
+            throw new InvalidOperationException("Cannot upload buffers while recording a frame or after a fault.");
+        }
+
+        if (data.IsEmpty)
+        {
+            throw new ArgumentException("Static buffer data must not be empty.", nameof(data));
+        }
+
+        var size = (ulong)data.Length;
+        using var staging = new VulkanBuffer(_context, size, VkBufferUsageFlags.TransferSrc,
+            VkMemoryPropertyFlags.HostVisible, VkMemoryPropertyFlags.HostCoherent);
+        staging.Write(data);
+
+        // Device-local memory is preferred, not assumed: any allowed memory type can be a copy target.
+        var buffer = new VulkanBuffer(_context, size, usage | VkBufferUsageFlags.TransferDst,
+            VkMemoryPropertyFlags.None, VkMemoryPropertyFlags.DeviceLocal);
+        try
+        {
+            CopyBuffer(staging.GetHandle(_context), buffer.GetHandle(_context), size, consumerStage, consumerAccess);
+        }
+        catch
+        {
+            buffer.Dispose();
+            throw;
+        }
+
+        return buffer;
+    }
+
+    /// <summary>
+    /// Submits a one-time copy and waits for its completion, so the source may be released afterwards.
+    /// The barrier makes the copied data visible to consumers submitted later to the same queue.
+    /// </summary>
+    private void CopyBuffer(VkBuffer source, VkBuffer destination, ulong size,
+        VkPipelineStageFlags2 consumerStage, VkAccessFlags2 consumerAccess)
+    {
+        var allocateInfo = new VkCommandBufferAllocateInfo
+        {
+            commandPool = _commandPool,
+            level = VkCommandBufferLevel.Primary,
+            commandBufferCount = 1
+        };
+        VkCommandBuffer commandBuffer;
+        Check(Device.vkAllocateCommandBuffers(&allocateInfo, &commandBuffer), "Allocate upload command buffer");
+        VkFence fence = default;
+        var pending = false;
+        try
+        {
+            Check(Device.vkCreateFence(out fence), "Create upload fence");
+            Check(Device.vkBeginCommandBuffer(commandBuffer, VkCommandBufferUsageFlags.OneTimeSubmit),
+                "Begin upload command buffer");
+
+            var region = new VkBufferCopy
+            {
+                size = size
+            };
+            Device.vkCmdCopyBuffer(commandBuffer, source, destination, 1, &region);
+
+            var barrier = new VkBufferMemoryBarrier2
+            {
+                srcStageMask = VkPipelineStageFlags2.Transfer,
+                srcAccessMask = VkAccessFlags2.TransferWrite,
+                dstStageMask = consumerStage,
+                dstAccessMask = consumerAccess,
+                srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                buffer = destination,
+                offset = 0,
+                size = VK_WHOLE_SIZE
+            };
+            var dependency = new VkDependencyInfo
+            {
+                bufferMemoryBarrierCount = 1,
+                pBufferMemoryBarriers = &barrier
+            };
+            Device.vkCmdPipelineBarrier2(commandBuffer, &dependency);
+            Check(Device.vkEndCommandBuffer(commandBuffer), "End upload command buffer");
+
+            var command = new VkCommandBufferSubmitInfo
+            {
+                commandBuffer = commandBuffer,
+                deviceMask = 1
+            };
+            var submit = new VkSubmitInfo2
+            {
+                commandBufferInfoCount = 1,
+                pCommandBufferInfos = &command
+            };
+            Check(Device.vkQueueSubmit2(_context.Queue, 1, &submit, fence), "Submit buffer upload");
+            pending = true;
+            Check(Device.vkWaitForFences(fence, true, ulong.MaxValue), "Wait for buffer upload");
+            pending = false;
+        }
+        finally
+        {
+            if (pending)
+            {
+                // Do not free the command buffer or the copy source while the copy may still execute.
+                Device.vkDeviceWaitIdle();
+            }
+
+            if (fence.IsNotNull)
+            {
+                Device.vkDestroyFence(fence);
+            }
+
+            Device.vkFreeCommandBuffers(_commandPool, commandBuffer);
         }
     }
 

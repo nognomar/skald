@@ -14,6 +14,7 @@
 - Keep directory-specific instructions in the closest relevant `AGENTS.md`; do not repeat inherited rules.
 - Inspect existing code, conventions, and documentation before making changes. Keep changes focused on the requested scope and preserve unrelated work.
 - Ask before adding external dependencies. External SDKs and development tools are installed by the project owner, not by agents. Report missing tools instead of installing them.
+- Isolate third-party dependencies in their integration projects. Production consumers use SKALD-owned contracts and must not depend on external types or APIs owned by another subsystem. Skald.Sandbox may use dependency-specific types for technical experiments; see `docs/decisions/0010-third-party-dependency-isolation.md`.
 - The project owner controls Git history and the index until a different workflow is explicitly agreed. Do not stage, unstage, commit, push, create or switch branches, rewrite history, or discard changes. Read-only Git inspection is allowed.
 - Use LF line endings for text files on every platform, as configured in `.gitattributes` and `.editorconfig`. Declare actual binary file formats explicitly as `binary` in `.gitattributes` when introduced; add only necessary exceptions to the defaults.
 - Use JetBrains Rider's default C# code style as the baseline, including its default file and type member layout. Shared overrides are defined in `.editorconfig`; use braces for control statements and do not compress multiple statements onto one line. Apply the relevant formatting and verify code after changes.
