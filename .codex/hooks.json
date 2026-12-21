@@ -1,0 +1,18 @@
+{
+  "description": "SKALD project hooks for automated environment setup, workflow enforcement, and development tooling.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "pwsh -NoProfile -NonInteractive -Command \"& (Join-Path (git rev-parse --show-toplevel) 'scripts/powershell/codex_activator.ps1')\"",
+            "timeout": 10,
+            "statusMessage": "Resolving SKALD tool environment"
+          }
+        ]
+      }
+    ]
+  }
+}

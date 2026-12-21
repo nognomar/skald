@@ -4,19 +4,20 @@ This directory contains concise Architecture Decision Records (ADRs) for SKALD. 
 
 ## Accepted decisions
 
-| ID   | Decision                                                                                  | Status   |
-|------|-------------------------------------------------------------------------------------------|----------|
-| 0001 | [Game-driven in-house engine](0001-game-driven-engine.md)                                 | Accepted |
-| 0002 | [C# and .NET technology baseline](0002-dotnet-baseline.md)                                | Accepted |
-| 0003 | [Repository and build layout](0003-repository-and-build-layout.md)                        | Accepted |
-| 0004 | [Evidence-driven performance and unsafe code](0004-performance-policy.md)                 | Accepted |
-| 0005 | [Harness-agnostic agent infrastructure](0005-agent-infrastructure.md)                     | Accepted |
-| 0006 | [SDL3 platform and Vulkan rendering](0006-platform-and-vulkan.md)                         | Accepted |
-| 0007 | [Rendering and shader ownership](0007-rendering-and-shader-ownership.md)                  | Accepted |
-| 0008 | [Spatial coordinate and mathematical conventions](0008-spatial-coordinate-conventions.md) | Accepted |
-| 0009 | [Runtime file system and logging](0009-runtime-file-system-and-logging.md)                | Accepted |
-| 0010 | [Isolation of third-party dependencies](0010-third-party-dependency-isolation.md)         | Accepted |
-| 0011 | [Compile-time dependency injection](0011-compile-time-dependency-injection.md)            | Accepted |
+| ID   | Decision                                                                                       | Status   |
+|------|------------------------------------------------------------------------------------------------|----------|
+| 0001 | [Game-driven in-house engine](0001-game-driven-engine.md)                                      | Accepted |
+| 0002 | [C# and .NET technology baseline](0002-dotnet-baseline.md)                                     | Accepted |
+| 0003 | [Repository and build layout](0003-repository-and-build-layout.md)                             | Accepted |
+| 0004 | [Evidence-driven performance and unsafe code](0004-performance-policy.md)                      | Accepted |
+| 0005 | [Harness-agnostic agent infrastructure](0005-agent-infrastructure.md)                          | Accepted |
+| 0006 | [SDL3 platform and Vulkan rendering](0006-platform-and-vulkan.md)                              | Accepted |
+| 0007 | [Rendering and shader ownership](0007-rendering-and-shader-ownership.md)                       | Accepted |
+| 0008 | [Spatial coordinate and mathematical conventions](0008-spatial-coordinate-conventions.md)      | Accepted |
+| 0009 | [Runtime file system and logging](0009-runtime-file-system-and-logging.md)                     | Accepted |
+| 0010 | [Isolation of third-party dependencies](0010-third-party-dependency-isolation.md)              | Accepted |
+| 0011 | [Compile-time dependency injection](0011-compile-time-dependency-injection.md)                 | Accepted |
+| 0012 | [Repository-local development dependencies](0012-repository-local-development-dependencies.md) | Accepted |
 
 ## Convention
 

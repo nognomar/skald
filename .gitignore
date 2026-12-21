@@ -57,5 +57,8 @@ CodeCoverage/
 TestResult.xml
 nunit-*.xml
 
+# Installed development dependencies
+/deps/.installed/
+
 # Local
 /.local/

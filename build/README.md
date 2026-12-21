@@ -23,7 +23,9 @@ name RootNamespace.Shaders.Filename.Extension.spv. Shader filenames including
 extensions must be unique within the consuming project; collisions fail the
 build. Shader compilation currently runs on every regular build.
 
-Set GlslcPath as an MSBuild property to override compiler resolution. Otherwise,
-the target resolves glslc from VULKAN_SDK or PATH. Install external SDKs through
-the project owner. Projects that do not import the target have no shader
-compiler dependency.
+Run repository setup to generate deps/.installed/Vulkan.Sdk.props. The target
+uses that pinned local SDK and rejects missing or stale configuration. It does
+not search the system VULKAN_SDK environment variable or PATH. Set GlslcPath to
+an explicit compiler file path as an intentional override (for example, an
+isolated verification run). Ordinary builds do not download dependencies.
+Projects that do not import the target have no shader compiler dependency.

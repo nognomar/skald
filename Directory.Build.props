@@ -6,5 +6,6 @@
         <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
         <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
         <ArtifactsPath>$(MSBuildThisFileDirectory).build</ArtifactsPath>
+        <RestorePackagesPath>$(MSBuildThisFileDirectory)deps/.installed/nuget/packages</RestorePackagesPath>
     </PropertyGroup>
 </Project>

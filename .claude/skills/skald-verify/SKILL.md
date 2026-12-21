@@ -13,14 +13,15 @@ description: Verify SKALD changes with appropriate formatting, builds, tests, re
 
 ## Select and run checks
 
-| Change | Verification |
-| --- | --- |
-| C# engine or gameplay | Check formatting and syntax style; build the actual affected project or solution; execute relevant tests and smoke checks. |
-| File-based automation | Check script formatting; compile or run the affected script safely; run its paired `test_<script>.cs` if present, with isolated fixtures when operations modify files. |
-| Build or project configuration | Build and test affected consumers in the relevant configurations. Check restore, SDK and project reference changes where applicable. |
-| Performance or unsafe optimization | Run correctness and regression tests first, then compare against a baseline under representative workloads. Use `skald-benchmark` once available for the detailed workflow. |
-| AOT, trimming or native interop | Exercise the affected publish target or native boundary when relevant and available; a successful ordinary build alone does not verify those paths. |
-| Shared skills | Validate canonical metadata, check generated projections with `sync_skills.cs --check`, synchronize when authorized and writable, then repeat the check. |
+| Change                             | Verification                                                                                                                                                                                                                       |
+|------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| C# engine or gameplay              | Check formatting and syntax style; build the actual affected project or solution; execute relevant tests and smoke checks.                                                                                                         |
+| File-based automation              | Check script formatting; compile or run the affected script safely; run its paired `test_<script>.cs` if present, with isolated fixtures when operations modify files.                                                             |
+| PowerShell automation              | Run its paired `test_<script>.ps1` if present; verify process-local environment effects in an isolated shell or fixture.                                                                                                           |
+| Build or project configuration     | Build and test affected consumers in the relevant configurations. Check restore, SDK and project reference changes where applicable.                                                                                               |
+| Performance or unsafe optimization | Run correctness and regression tests first, then compare against a baseline under representative workloads. Use `skald-benchmark` for the detailed workflow and `skald-performance` for workload-specific optimization techniques. |
+| AOT, trimming or native interop    | Exercise the affected publish target or native boundary when relevant and available; a successful ordinary build alone does not verify those paths.                                                                                |
+| Shared skills                      | Validate canonical metadata, check generated projections with `sync_skills.cs --check`, synchronize when authorized and writable, then repeat the check.                                                                           |
 
 Run checks from the appropriate working directory and inspect exit status and diagnostics. Prefer explicit project or script paths. Do not execute an automation script with real side effects solely to prove that it compiles; use a safe test, a verification mode, or a build instead.
 

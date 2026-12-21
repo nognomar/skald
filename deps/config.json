@@ -1,0 +1,115 @@
+{
+  "vulkanSdk": {
+    "version": "1.4.370.0",
+    "platforms": {
+      "win-x64": {
+        "url": "https://sdk.lunarg.com/sdk/download/1.4.370.0/windows/vulkan_sdk.exe",
+        "sha256": "05b984f7279c82b5e4cee9db326ade1f759230fa07a37f5f1f486f158f3a4102",
+        "validation": {
+          "files": [
+            "Bin/glslc.exe",
+            "Bin/spirv-val.exe",
+            "Bin/VkLayer_khronos_validation.dll",
+            "Bin/VkLayer_khronos_validation.json"
+          ],
+          "commands": [
+            {
+              "executable": "Bin/glslc.exe",
+              "arguments": [
+                "--version"
+              ]
+            },
+            {
+              "executable": "Bin/spirv-val.exe",
+              "arguments": [
+                "--version"
+              ]
+            }
+          ]
+        }
+      }
+    }
+  },
+  "dotnetTools": {
+    "dotnet-counters": {
+      "version": "10.0.750501",
+      "allowRollForward": true,
+      "validation": {
+        "files": [
+          "dotnet-counters.exe"
+        ],
+        "fileTrees": [
+          ".store/dotnet-counters/10.0.750501"
+        ],
+        "commands": [
+          {
+            "executable": "dotnet-counters.exe",
+            "arguments": [
+              "--help"
+            ]
+          }
+        ]
+      }
+    },
+    "dotnet-trace": {
+      "version": "10.0.750501",
+      "allowRollForward": true,
+      "validation": {
+        "files": [
+          "dotnet-trace.exe"
+        ],
+        "fileTrees": [
+          ".store/dotnet-trace/10.0.750501"
+        ],
+        "commands": [
+          {
+            "executable": "dotnet-trace.exe",
+            "arguments": [
+              "--help"
+            ]
+          }
+        ]
+      }
+    },
+    "dotnet-stack": {
+      "version": "10.0.750501",
+      "allowRollForward": true,
+      "validation": {
+        "files": [
+          "dotnet-stack.exe"
+        ],
+        "fileTrees": [
+          ".store/dotnet-stack/10.0.750501"
+        ],
+        "commands": [
+          {
+            "executable": "dotnet-stack.exe",
+            "arguments": [
+              "--help"
+            ]
+          }
+        ]
+      }
+    },
+    "dotnet-symbol": {
+      "version": "10.0.750501",
+      "allowRollForward": false,
+      "validation": {
+        "files": [
+          "dotnet-symbol.exe"
+        ],
+        "fileTrees": [
+          ".store/dotnet-symbol/10.0.750501"
+        ],
+        "commands": [
+          {
+            "executable": "dotnet-symbol.exe",
+            "arguments": [
+              "--help"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

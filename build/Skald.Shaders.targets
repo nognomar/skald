@@ -1,12 +1,19 @@
 <Project>
     <PropertyGroup>
-        <GlslcPath Condition="'$(GlslcPath)' == '' and '$(VULKAN_SDK)' != '' and '$(OS)' == 'Windows_NT'">$(VULKAN_SDK)/Bin/glslc.exe</GlslcPath>
-        <GlslcPath Condition="'$(GlslcPath)' == '' and '$(VULKAN_SDK)' != ''">$(VULKAN_SDK)/bin/glslc</GlslcPath>
-        <GlslcPath Condition="'$(GlslcPath)' == ''">glslc</GlslcPath>
+        <_SkaldDependencyConfig>$(MSBuildThisFileDirectory)../deps/config.json</_SkaldDependencyConfig>
+        <_SkaldVulkanProps>$(MSBuildThisFileDirectory)../deps/.installed/Vulkan.Sdk.props</_SkaldVulkanProps>
+        <_SkaldUseInstalledSdk Condition="'$(GlslcPath)' == ''">true</_SkaldUseInstalledSdk>
     </PropertyGroup>
+    <Import Project="$(_SkaldVulkanProps)" Condition="'$(_SkaldUseInstalledSdk)' == 'true' and Exists('$(_SkaldVulkanProps)')"/>
     <Target Name="CompileShaders"
             BeforeTargets="AssignTargetPaths"
             Condition="'$(DesignTimeBuild)' != 'true' and '@(Shader)' != ''">
+        <Error Condition="'$(_SkaldUseInstalledSdk)' == 'true' and !Exists('$(_SkaldVulkanProps)')" Text="Local Vulkan SDK is not configured. Run dotnet run --file scripts/csharp/setup.cs from the repository root."/>
+        <GetFileHash Files="$(_SkaldDependencyConfig)" Algorithm="SHA256" Condition="'$(_SkaldUseInstalledSdk)' == 'true'">
+            <Output TaskParameter="Hash" PropertyName="_SkaldCurrentDependencyConfigHash"/>
+        </GetFileHash>
+        <Error Condition="'$(_SkaldUseInstalledSdk)' == 'true' and '$(_SkaldCurrentDependencyConfigHash)' != '$(SkaldDependencyConfigHash)'" Text="Dependency configuration changed. Run dotnet run --file scripts/csharp/setup.cs from the repository root."/>
+        <Error Condition="'$(GlslcPath)' == '' or !Exists('$(GlslcPath)')" Text="Shader compiler not found: $(GlslcPath). Run setup or provide an explicit GlslcPath."/>
         <ItemGroup>
             <_CompiledShader Include="@(Shader->'$(IntermediateOutputPath)Shaders/%(Filename)%(Extension).spv')"/>
         </ItemGroup>
