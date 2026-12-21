@@ -11,14 +11,14 @@ namespace Skald.Rendering.Vulkan;
 /// </summary>
 public sealed unsafe class VulkanRenderer : IDisposable
 {
+    private readonly VkCommandBuffer _commandBuffer;
+    private readonly VkCommandPool _commandPool;
     private readonly VulkanContext _context;
+    private readonly VkFence _frameFence;
+    private readonly VkSemaphore _imageAvailable;
     private readonly VulkanSwapchain _swapchain;
-    private VkCommandBuffer _commandBuffer;
-    private VkCommandPool _commandPool;
     private bool _disposed;
     private bool _faulted;
-    private VkFence _frameFence;
-    private VkSemaphore _imageAvailable;
     private bool _recording;
     private bool _recreate = true;
     private (int Width, int Height) _requestedSize;
