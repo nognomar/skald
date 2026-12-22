@@ -4,6 +4,8 @@
 
 **Recorded:** 2026-12-21
 
+**Revised:** 2026-12-22
+
 ## Context
 
 First Triangle and First Cube step 3.1 use direct Console output for runtime
@@ -14,14 +16,14 @@ access to platform-specific storage.
 
 ## Decision
 
-- Introduce an explicit runtime file system boundary in the Platform
-  subsystem. Engine and gameplay code use this boundary for physical file
-  access; the initial desktop implementation uses the supported .NET file
-  system APIs. Build scripts and development tools are not subject to the
-  runtime contract.
-- Keep platform storage locations and path policies out of engine subsystems
-  and gameplay. Distinguish physical file access from asset identification,
-  import, packaging, and other asset system responsibilities.
+- Use standard .NET file APIs (`System.IO`) directly in engine and gameplay
+  code. Do not introduce an engine-wide physical file system contract or
+  a desktop adapter over these APIs.
+- Supply log storage locations through application configuration or
+  composition; keep platform-specific location policy out of the logger.
+  Introduce a dedicated location service only when a concrete need arises.
+  Asset access, packaging, and saved-game semantics are separate
+  responsibilities, not reasons to wrap physical file I/O.
 - Implement logging in a dedicated project named `Skald.Logging`. Do not
   name it Skald.Diagnostics or introduce metrics, profiling, or a broader
   diagnostics subsystem as part of this work.
@@ -30,7 +32,7 @@ access to platform-specific storage.
   that batches output. Define overflow, failure, and shutdown behavior
   explicitly rather than allowing unbounded growth or silent loss.
 - Keep logging compatible with Native AOT. Console and file output belong to
-  logging consumers; file output uses the runtime file system boundary.
+  logging consumers; file output uses standard .NET I/O.
   Native callback data must be copied while valid, and managed exceptions
   must not escape the native boundary.
 - Establish a correct baseline and measure producer overhead, allocations,
@@ -41,9 +43,11 @@ access to platform-specific storage.
 
 ## Rationale
 
-Platform storage is an existing external dependency, not a speculative game
-feature. A narrow runtime boundary makes storage policy explicit without
-replicating the entire System.IO API or committing to another platform.
+Physical file access is already abstracted by .NET. A second general file
+system contract would duplicate that capability without a present need.
+A future platform port may require changes to the runtime, native interop,
+or platform-specific storage services. This is not a commitment to a custom
+.NET port or console support.
 Asynchronous output isolates frequently used engine threads from output I/O,
 while bounded buffering provides a predictable memory limit.
 
@@ -55,12 +59,12 @@ future diagnostics, profiling, and metric collection.
 - The initial scope is Windows desktop runtime storage and logging, not a
   new asset system, virtual file system, production console SDK integration,
   or general-purpose diagnostics framework.
-- The exact platform project split, file system API, queue implementation,
-  logger API, message representation, and overflow policy remain choices
+- The log location configuration, queue implementation, logger API,
+  message representation, and overflow policy remain choices
   to resolve through the [Runtime Infrastructure milestone](../milestones/runtime-infrastructure.md).
 - Runtime Infrastructure is scheduled before resuming First Cube step 3.2.
   Preserve the verified rendering baseline and demonstrate that its
-  diagnostics still work through the new boundary.
+  diagnostics still work through the logging subsystem.
 - This decision extends the platform baseline in
   [ADR 0006](0006-platform-and-vulkan.md) with a concrete storage requirement;
   it does not commit SKALD to any additional target platform.

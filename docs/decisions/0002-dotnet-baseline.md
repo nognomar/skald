@@ -11,6 +11,8 @@ The project owner has substantial C#/.NET experience. A single primary language 
 
 Use C# and .NET 11 for both SKALD's engine and gameplay code. Use native interoperability for capabilities that require it, such as graphics APIs. Evaluate Native AOT for components and deployment scenarios where it is appropriate; do not enable it globally or presume every component requires it.
 
+Treat the standard .NET libraries as part of SKALD's technology baseline. Use their APIs directly; introduce engine-owned abstractions only for demonstrated engine-specific semantics or other concrete requirements, not merely for hypothetical portability.
+
 Prefer native .NET SDK file-based C# applications for standalone repository automation, without requiring a separate script host.
 
 ## Consequences

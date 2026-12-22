@@ -6,7 +6,7 @@
 
 ## Context
 
-Runtime Infrastructure introduces file system and logging services and
+Runtime Infrastructure introduces a logging subsystem and
 requires explicit composition of their configuration, ownership, and
 lifetime. Future engine and gameplay systems will also need configurable
 implementations without depending on their integration technologies.
@@ -57,7 +57,7 @@ native engine resources whose shutdown order matters.
 
 - Introduce the initial DI implementation during
   [Runtime Infrastructure](../milestones/runtime-infrastructure.md) and use
-  it to compose the file system and logging services.
+  it to compose logging and its configuration.
 - Concrete registration syntax, generator/runtime project split, scoped
   and transient semantics, configuration binding, and diagnostic identifiers
   remain implementation choices. Additional lifetime variants are not a

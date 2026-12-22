@@ -22,10 +22,10 @@ This directory contains concise Architecture Decision Records (ADRs) for SKALD. 
 ## Convention
 
 - Name records `NNNN-short-title.md`, with monotonically increasing IDs.
-- Record the context, decision, rationale, consequences, and status. A recorded date is not necessarily the original discussion date.
-- Use `Proposed`, `Accepted`, `Rejected`, or `Superseded` to distinguish status. Reference the replacement for superseded decisions; preserve history rather than silently rewriting accepted decisions.
+- Record the context, decision, rationale, consequences, and status. The recorded date identifies the original record; use a revision date where useful.
+- Keep ADRs as living documentation of current decisions. Revise an existing ADR in place when the project owner approves a change to that decision; add a new ADR for a distinct decision, not as a mandatory replacement. Remove obsolete records that no longer describe a current decision. Git preserves the history.
 - Record decisions that materially affect architecture, tooling, or engineering policy. Keep ordinary implementation notes near the code and task-specific acceptance criteria in the relevant milestone.
-- Update the index when adding or superseding a record.
+- Update the index and affected references when adding, revising, or removing a record.
 
 The [First Triangle milestone](../milestones/first-triangle.md) tracks implementation and verification of ADRs 0006 and 0007. The [First Cube milestone](../milestones/first-cube.md) introduces the first 3D geometry and verifies the conventions of ADR 0008.
 

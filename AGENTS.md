@@ -33,6 +33,7 @@
 
 ## Quality and verification
 
+- Agree with the project owner on the test framework and test project setup before adding a test project. Avoid temporary test runners in the repository.
 - Treat correctness and maintainability as baseline requirements. Verify changes with relevant builds and tests; a bug fix should include regression coverage where practical.
 - Do not claim that a change was verified unless the relevant check actually ran and passed. Report skipped or blocked checks and known limitations.
 - Do not optimize on intuition alone. Establish correctness, compare against a baseline using representative benchmarks, and justify the trade-off with measured results.
@@ -42,6 +43,6 @@
 
 - Keep repository-wide instructions concise. Record subsystem-specific rules in nested `AGENTS.md` files, durable technical decisions in scoped documentation, and repeatable workflows in skills.
 - Use `docs/roadmap.md` and the relevant milestone document to establish current scope. Record owner-approved architectural and engineering decisions in `docs/decisions/`; do not treat unresolved roadmap questions as accepted decisions.
-- The shared skill catalog and harness integration convention are in `.ai/README.md`. Load only the skills and references relevant to the task, using the canonical source if automatic discovery is unavailable.
+- The shared skill catalog and harness integration convention are in `.ai/README.md`. Load only the skills and references relevant to the task. Use the canonical source if automatic discovery is unavailable or the discovered copy is stale.
 - Use `skald-dotnet` for C#/.NET implementation or refactoring and `skald-verify` to verify changes to code, automation, build configuration, or shared skills.
 - Write committed project instructions and technical documentation in English. Communicate with the project owner in their preferred language.

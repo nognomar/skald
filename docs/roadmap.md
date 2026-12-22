@@ -35,7 +35,7 @@ After First Cube, continue Stage 3 with textures, basic materials, and lighting.
 
 ## Next engineering milestone: Runtime Infrastructure
 
-Before resuming First Cube step 3.2, complete [Runtime Infrastructure](milestones/runtime-infrastructure.md): a narrow runtime file system boundary, a measured, bounded logging subsystem named Skald.Logging, and source-generated application composition through Skald.DependencyInjection. The accepted direction is in [ADR 0009](decisions/0009-runtime-file-system-and-logging.md)
+Before resuming First Cube step 3.2, complete [Runtime Infrastructure](milestones/runtime-infrastructure.md): a measured, bounded logging subsystem named Skald.Logging using standard .NET I/O, and source-generated application composition through Skald.DependencyInjection. The accepted direction is in [ADR 0009](decisions/0009-runtime-file-system-and-logging.md)
 and [ADR 0011](decisions/0011-compile-time-dependency-injection.md). Resume First Cube after verifying the existing rendering baseline with these facilities.
 
 ## First playable vertical slice
