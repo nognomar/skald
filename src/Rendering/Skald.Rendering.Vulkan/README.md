@@ -21,6 +21,19 @@ The sandbox owns the demo shaders, vertex types and layouts, geometry, graphics
 pipeline selection, clear color and draw commands. Its pipelines and buffers must
 be disposed before the renderer; the renderer must be disposed before the window. See [ADR 0007](../../../docs/decisions/0007-rendering-and-shader-ownership.md).
 
+## Diagnostics
+
+VulkanRenderer receives a `Logger` from its owner, who keeps the logging runtime
+alive until the renderer is disposed. Debug builds enable the Khronos validation
+layer if it is installed and log warnings and errors of the Vulkan loader and
+layers with their message type.
+
+The native callback finds the logger of its instance through a handle in
+`pUserData`. VulkanContext allocates the handle before `vkCreateInstance` and
+releases it after `vkDestroyInstance`, also when construction fails. The callback
+copies the message text and lets no managed exception reach native code. A
+message longer than the limit of the logger is rejected and reported as a loss.
+
 ## Development prerequisites
 
 The Vulkan backend builds without a shader compiler. To build the sandbox,
@@ -46,6 +59,18 @@ dotnet run --project src/Tools/Skald.Sandbox/Skald.Sandbox.csproj -- --scene gen
 The default `vertex-triangle` scene supplies the triangle through a vertex buffer.
 The `generated-triangle` scene keeps the shader-generated First Triangle as a
 regression check for pipelines without vertex input; both render identical images.
+
+Each run writes a new log file to the `logs` directory next to the executable, in
+addition to the console. Old files are not deleted. Entries of this backend have
+the category `Rendering.Vulkan`, those of the sandbox `Sandbox`.
+
+Ordinary builds and runs use the JIT. Native AOT is selected explicitly when
+publishing and needs the C++ build tools of Visual Studio on Windows:
+
+```powershell
+dotnet publish src/Tools/Skald.Sandbox/Skald.Sandbox.csproj -c Release -r win-x64 -p:PublishAot=true
+.build/publish/Skald.Sandbox/release_win-x64/Skald.Sandbox.exe --frames 120
+```
 
 The sandbox uses a single graphics/present queue, one in-flight frame, dynamic
 rendering and synchronization2. It recreates the swapchain at resize and after

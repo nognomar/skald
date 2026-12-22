@@ -1,6 +1,6 @@
 # Milestone 2: First Cube
 
-**Status:** In progress - step 3.1 verified on Windows; paused before 3.2 for [Runtime Infrastructure](runtime-infrastructure.md).
+**Status:** In progress - step 3.1 verified on Windows; ready to resume step 3.2 after completing [Runtime Infrastructure](runtime-infrastructure.md).
 
 ## Goal
 

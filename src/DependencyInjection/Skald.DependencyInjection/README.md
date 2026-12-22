@@ -31,6 +31,9 @@ using var container = new ApplicationContainer(options);
 container.Logger.Info("Started");
 ```
 
+[`SandboxContainer`](../../Tools/Skald.Sandbox/SandboxContainer.cs) is a complete
+example that is also published with Native AOT.
+
 ### Modules
 
 A module is a separate graph that is generated in its own assembly. Public

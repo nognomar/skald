@@ -1,4 +1,5 @@
 using System.Numerics;
+using Skald.Logging;
 using Skald.Rendering.Vulkan;
 using Vortice.Vulkan;
 
@@ -23,12 +24,11 @@ internal sealed class VertexBufferTriangleRenderer : ISandboxScene
     private readonly byte[] _vertexShader = SandboxShaders.Load("vertex_color.vert.spv");
     private VulkanGraphicsPipeline? _pipeline;
 
-    public VertexBufferTriangleRenderer(VulkanRenderer renderer)
+    public VertexBufferTriangleRenderer(VulkanRenderer renderer, Logger logger)
     {
         _renderer = renderer;
         _vertexBuffer = renderer.CreateVertexBuffer<ColorVertex>(Vertices);
-        Console.WriteLine($"Vertex buffer: {_vertexBuffer.Size} bytes (allocation {_vertexBuffer.AllocationSize}), " +
-                          $"memory: {_vertexBuffer.MemoryProperties}");
+        logger.Info($"Vertex buffer: {_vertexBuffer.Size} bytes (allocation {_vertexBuffer.AllocationSize}), memory: {_vertexBuffer.MemoryProperties}");
     }
 
     public void Dispose()

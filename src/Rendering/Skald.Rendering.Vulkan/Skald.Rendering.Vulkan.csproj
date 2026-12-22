@@ -5,4 +5,7 @@
     <ItemGroup>
         <PackageReference Include="Vortice.Vulkan"/>
     </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../Logging/Skald.Logging/Skald.Logging.csproj"/>
+    </ItemGroup>
 </Project>

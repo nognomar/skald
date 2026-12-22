@@ -1,6 +1,6 @@
 # Milestone: Runtime Infrastructure
 
-**Status:** In progress.
+**Status:** Complete on Windows; independently reviewed on 2026-12-23.
 
 ## Goal
 
@@ -51,7 +51,7 @@ correctness checks and comparative measurements.
 - [x] Implement bounded concurrent message ingestion, a dedicated consumer,
   batched output, and console and file output destinations using standard
   .NET APIs.
-- [ ] Configure the log storage location at application composition; define
+- [x] Configure the log storage location at application composition; define
   file creation, resource ownership, path handling, and I/O failure behavior.
   Verify these behaviors with isolated fixtures once a test setup is agreed.
 - [x] Define queue saturation policy, visibility of dropped messages,
@@ -81,13 +81,10 @@ buffering is bounded and delivery, loss, and shutdown behavior are tested.
 - [x] Verify singleton identity, dependency-safe disposal order, and
   cleanup of partially constructed graphs. Keep engine lifecycle
   orchestration separate from DI.
-- [ ] Design registration so that application options can select from
-  statically known alternatives without runtime reflection; implement
-  selection features when required by the current composition.
-- [ ] Compose the logger and its configuration through the generated
+- [x] Compose the logger and its configuration through the generated
   container at application startup. Do not resolve dependencies from
   frame or entity processing paths.
-- [ ] Verify the generated code builds under the repository's warning
+- [x] Verify the generated code builds under the repository's warning
   policy. Exercise an available Native AOT publish target or report the
   specific verification limitation.
 
@@ -98,15 +95,17 @@ is verified. No runtime reflection-based construction.
 
 ### 4. Integration and regression
 
-- [ ] Replace existing runtime diagnostic Console calls in the Vulkan
+- [x] Replace existing runtime diagnostic Console calls in the Vulkan
   backend and Sandbox with the logging API. Direct command-line usage output
   may remain console output when it is not a runtime diagnostic.
-- [ ] Initialize logging with its configured storage location at application
+- [x] Initialize logging with its configured storage location at application
   composition; use the generated DI composition and preserve diagnostics
   until engine shutdown is complete.
-- [ ] Copy native Vulkan callback message data before returning and preserve
+- [x] Copy native Vulkan callback message data before returning and preserve
   the managed-exception boundary.
-- [ ] Run the generated-triangle and vertex-triangle smoke and lifecycle
+- [x] Make Native AOT publication explicit via `PublishAot`, preserving
+  ordinary JIT development builds; verify both paths after diagnostic migration.
+- [x] Run the generated-triangle and vertex-triangle smoke and lifecycle
   checks, including Debug validation and clean shutdown. Confirm diagnostics
   reach the configured destination.
 
@@ -127,10 +126,12 @@ messages use the new logging subsystem.
 
 ## Open implementation choices
 
-- Log storage location defaults and file naming at application composition.
 - DI generator implementation details and approved compiler tooling
   references; defer additional lifetimes and configuration features until
   actual consumers require them.
+- Selection among statically known implementations without runtime reflection
+  remains an ADR 0011 requirement when an actual consumer needs it, not a
+  prerequisite for First Cube.
 
 ## Deferred performance work
 
@@ -227,3 +228,51 @@ the generator checks the form of marked properties in other assemblies. On the
 same setup, both configurations built without warnings and all 346 test cases
 passed, 282 of them for dependency injection. The revision awaits a second
 review.
+
+On 2026-12-23, after the review accepted the second increment, `Skald.Sandbox`
+became the first consumer of generated composition, the third increment of step
+3. `SandboxContainer` composes the options, the logging runtime and the logger.
+The owner chose the storage policy: a new file per run in the `logs` directory
+next to the executable, without deletion of old files. On Windows x64 with SDK
+11.0.101:
+
+- The solution built in Debug and Release with zero warnings and errors, and
+  all 346 test cases passed in each configuration.
+- `dotnet publish` with Native AOT succeeded without warnings. The published
+  executable ran both scenes, two instances at once, and minimize, restore,
+  resize and close. Failures inside a scene reach the log; a log file that
+  cannot be created is reported on standard error. Both exit with code 1.
+- With third-party implicit layers disabled, Vulkan validation reported no
+  errors for either scene in Debug.
+- Neither the generator nor Roslyn is among the runtime dependencies or the
+  inputs of the native compiler.
+- Selecting between static alternatives stays open until a composition needs it.
+  Vulkan, window and vertex buffer diagnostics still use the console and move to
+  the logger in step 4. The increment awaits an independent review.
+
+Later on 2026-12-23, after the review accepted the third increment, the
+remaining runtime diagnostics moved to the logger (step 4). On Windows x64 with
+SDK 11.0.101:
+
+- The solution built in Debug and Release with zero warnings and errors, and
+  all 346 test cases passed in each configuration.
+- Both scenes ran in Debug, Release and as a Native AOT executable published
+  with `-p:PublishAot=true`. Minimize, restore, resize and close were checked in
+  Debug and with Native AOT. In every run the log file and the console output
+  were identical and nothing was written to standard error.
+- Messages of the Vulkan loader and validation layer reach the log file with
+  their severity and type, including those during instance creation. With
+  third-party implicit layers disabled there were no validation errors; with
+  them enabled, the known errors caused by an overlay were logged.
+- A temporary program outside the repository confirmed that the callback context
+  is released after successful use and after failures in instance creation and
+  surface creation, and that callbacks after the end of logging are harmless.
+- Validation callbacks exist only in Debug builds and are therefore not verified
+  with Native AOT. There are no automated tests for the Vulkan backend or the
+  sandbox. The rendered images were not compared.
+
+The final independent review on 2026-12-23 found no actionable issues in the
+integration. It inspected source, existing logs, dependency manifests and the
+native compiler inputs; the implementation agent's runtime verification was
+not independently repeated. Runtime Infrastructure is complete for the current
+Windows scope. Resume First Cube step 3.2.

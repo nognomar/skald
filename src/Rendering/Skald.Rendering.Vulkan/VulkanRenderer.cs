@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Skald.Logging;
 using Vortice.Vulkan;
 using static Skald.Rendering.Vulkan.VulkanContext;
 using static Vortice.Vulkan.Vulkan;
@@ -24,9 +25,13 @@ public sealed unsafe class VulkanRenderer : IDisposable
     private bool _recreate = true;
     private (int Width, int Height) _requestedSize;
 
-    public VulkanRenderer(string[] requiredExtensions, Func<nint, ulong> createSurface)
+    /// <summary>
+    /// Creates the Vulkan instance and device. The logger also receives messages of the Vulkan validation layer and must
+    /// stay usable until this renderer is disposed.
+    /// </summary>
+    public VulkanRenderer(string[] requiredExtensions, Func<nint, ulong> createSurface, Logger logger)
     {
-        _context = new VulkanContext(requiredExtensions, createSurface);
+        _context = new VulkanContext(requiredExtensions, createSurface, logger);
         _swapchain = new VulkanSwapchain(_context);
         try
         {

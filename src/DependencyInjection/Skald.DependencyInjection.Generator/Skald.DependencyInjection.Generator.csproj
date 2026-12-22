@@ -1,5 +1,7 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="PublishAot">
     <PropertyGroup>
+        <!-- Publishing a consumer with -p:PublishAot=true also passes the property here, but a generator runs in the compiler. -->
+        <PublishAot>false</PublishAot>
         <!-- Compiler hosts load analyzers and generators built for .NET Standard 2.0. -->
         <TargetFramework>netstandard2.0</TargetFramework>
         <LangVersion>14</LangVersion>

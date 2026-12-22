@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Skald.Logging;
 using Vortice.Vulkan;
 using static Vortice.Vulkan.Vulkan;
 
@@ -6,14 +7,23 @@ namespace Skald.Rendering.Vulkan;
 
 internal sealed unsafe class VulkanContext : IDisposable
 {
+    private readonly Logger _logger;
+
+    /// <summary>
+    /// Gives <see cref="DebugCallback"/> access to the logger. Vulkan can use it from the creation of the instance until
+    /// its destruction, which is longer than the messenger exists.
+    /// </summary>
+    private GCHandle<Logger> _callbackLogger;
+
     private VkDebugUtilsMessengerEXT _debugMessenger;
     private VkDeviceApi? _deviceApi;
     private VkInstanceApi? _instanceApi;
     private bool _loaderInitialized;
     private VkSurfaceKHR _surface;
 
-    public VulkanContext(string[] requiredExtensions, Func<nint, ulong> createSurface)
+    public VulkanContext(string[] requiredExtensions, Func<nint, ulong> createSurface, Logger logger)
     {
+        _logger = logger;
         try
         {
             Check(vkInitialize(), "Initialize Vulkan loader");
@@ -106,6 +116,9 @@ internal sealed unsafe class VulkanContext : IDisposable
             vkShutdown();
             _loaderInitialized = false;
         }
+
+        // Has no effect if the handle was not allocated or is already released.
+        _callbackLogger.Dispose();
     }
 
     internal static void Check(VkResult result, string operation)
@@ -165,7 +178,17 @@ internal sealed unsafe class VulkanContext : IDisposable
     {
         try
         {
-            Console.Error.WriteLine($"Vulkan [{severity}, {type}]: {Marshal.PtrToStringUTF8((nint)data->pMessage)}");
+            // Formatting copies the message, which is only valid during the callback.
+            var logger = GCHandle<Logger>.FromIntPtr((nint)userData).Target;
+            var message = Marshal.PtrToStringUTF8((nint)data->pMessage);
+            if ((severity & VkDebugUtilsMessageSeverityFlagsEXT.Error) != 0)
+            {
+                logger.Error($"[{type}] {message}");
+            }
+            else
+            {
+                logger.Warning($"[{type}] {message}");
+            }
         }
         catch
         {
@@ -180,7 +203,14 @@ internal sealed unsafe class VulkanContext : IDisposable
 #if DEBUG
         var validation = HasValidationLayer();
         var debugUtils = HasDebugUtils();
-        Console.WriteLine($"Vulkan validation: {(validation ? "enabled" : "unavailable")}");
+        if (validation)
+        {
+            _logger.Info("Vulkan validation: enabled");
+        }
+        else
+        {
+            _logger.Warning("Vulkan validation: unavailable");
+        }
 #else
         var validation = false;
         var debugUtils = false;
@@ -188,6 +218,11 @@ internal sealed unsafe class VulkanContext : IDisposable
         var names = debugUtils
             ? requiredExtensions.Append("VK_EXT_debug_utils").Distinct().ToArray()
             : requiredExtensions.Distinct().ToArray();
+
+        if (debugUtils)
+        {
+            _callbackLogger = new GCHandle<Logger>(_logger);
+        }
 
         var pointers = new nint[names.Length];
         try
@@ -213,7 +248,8 @@ internal sealed unsafe class VulkanContext : IDisposable
                     messageSeverity = VkDebugUtilsMessageSeverityFlagsEXT.Warning | VkDebugUtilsMessageSeverityFlagsEXT.Error,
                     messageType = VkDebugUtilsMessageTypeFlagsEXT.General | VkDebugUtilsMessageTypeFlagsEXT.Validation |
                                   VkDebugUtilsMessageTypeFlagsEXT.Performance,
-                    pfnUserCallback = &DebugCallback
+                    pfnUserCallback = &DebugCallback,
+                    pUserData = (void*)GCHandle<Logger>.ToIntPtr(_callbackLogger)
                 };
                 var createInfo = new VkInstanceCreateInfo
                 {
@@ -288,7 +324,7 @@ internal sealed unsafe class VulkanContext : IDisposable
             Limits = properties.limits;
             InstanceApi.vkGetPhysicalDeviceMemoryProperties(device, out var memoryProperties);
             MemoryProperties = memoryProperties;
-            Console.WriteLine($"Vulkan device: {Marshal.PtrToStringUTF8((nint)properties.deviceName)} ({properties.apiVersion})");
+            _logger.Info($"Vulkan device: {Marshal.PtrToStringUTF8((nint)properties.deviceName)} ({properties.apiVersion})");
             return;
         }
 

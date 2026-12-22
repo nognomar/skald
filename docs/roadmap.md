@@ -33,10 +33,11 @@ Implementation is in progress; see the milestone for verified steps. Coordinate 
 mathematical conventions are in [ADR 0008](decisions/0008-spatial-coordinate-conventions.md).
 After First Cube, continue Stage 3 with textures, basic materials, and lighting.
 
-## Next engineering milestone: Runtime Infrastructure
+## Completed engineering milestone: Runtime Infrastructure
 
-Before resuming First Cube step 3.2, complete [Runtime Infrastructure](milestones/runtime-infrastructure.md): a measured, bounded logging subsystem named Skald.Logging using standard .NET I/O, and source-generated application composition through Skald.DependencyInjection. The accepted direction is in [ADR 0009](decisions/0009-runtime-file-system-and-logging.md)
-and [ADR 0011](decisions/0011-compile-time-dependency-injection.md). Resume First Cube after verifying the existing rendering baseline with these facilities.
+[Runtime Infrastructure](milestones/runtime-infrastructure.md) is complete on Windows: a bounded logging subsystem named Skald.Logging using standard .NET I/O, and source-generated application composition through Skald.DependencyInjection. The existing rendering baseline was exercised with both facilities, including Native AOT publication. The accepted direction is
+in [ADR 0009](decisions/0009-runtime-file-system-and-logging.md)
+and [ADR 0011](decisions/0011-compile-time-dependency-injection.md). Resume First Cube step 3.2; performance optimization remains deferred until a demonstrated need.
 
 ## First playable vertical slice
 

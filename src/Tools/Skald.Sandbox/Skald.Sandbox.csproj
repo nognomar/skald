@@ -3,6 +3,9 @@
         <OutputType>Exe</OutputType>
     </PropertyGroup>
     <ItemGroup>
+        <ProjectReference Include="../../DependencyInjection/Skald.DependencyInjection/Skald.DependencyInjection.csproj"/>
+        <ProjectReference Include="../../DependencyInjection/Skald.DependencyInjection.Generator/Skald.DependencyInjection.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+        <ProjectReference Include="../../Logging/Skald.Logging/Skald.Logging.csproj"/>
         <ProjectReference Include="../../Platform/Skald.Platform.Sdl/Skald.Platform.Sdl.csproj"/>
         <ProjectReference Include="../../Rendering/Skald.Rendering.Vulkan/Skald.Rendering.Vulkan.csproj"/>
         <Shader Include="Shaders/triangle.vert;Shaders/triangle.frag;Shaders/vertex_color.vert"/>
