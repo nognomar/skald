@@ -1,4 +1,8 @@
 <Solution>
+    <Folder Name="/DependencyInjection/">
+        <Project Path="src/DependencyInjection/Skald.DependencyInjection/Skald.DependencyInjection.csproj"/>
+        <Project Path="src/DependencyInjection/Skald.DependencyInjection.Generator/Skald.DependencyInjection.Generator.csproj"/>
+    </Folder>
     <Folder Name="/Logging/">
         <Project Path="src/Logging/Skald.Logging/Skald.Logging.csproj"/>
     </Folder>
@@ -9,6 +13,7 @@
         <Project Path="src/Rendering/Skald.Rendering.Vulkan/Skald.Rendering.Vulkan.csproj"/>
     </Folder>
     <Folder Name="/Tests/">
+        <Project Path="tests/DependencyInjection/Skald.DependencyInjection.Tests/Skald.DependencyInjection.Tests.csproj"/>
         <Project Path="tests/Logging/Skald.Logging.Tests/Skald.Logging.Tests.csproj"/>
     </Folder>
     <Folder Name="/Tools/">

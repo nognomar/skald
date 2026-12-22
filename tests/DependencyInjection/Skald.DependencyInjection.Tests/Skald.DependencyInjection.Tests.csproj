@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
+        <PackageReference Include="xunit.v3.mtp-v2"/>
+        <Using Include="Xunit"/>
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="../../../src/DependencyInjection/Skald.DependencyInjection/Skald.DependencyInjection.csproj"/>
+        <!-- Generates the containers declared in this project, and is also referenced to run it on test sources. -->
+        <ProjectReference Include="../../../src/DependencyInjection/Skald.DependencyInjection.Generator/Skald.DependencyInjection.Generator.csproj" OutputItemType="Analyzer"/>
+    </ItemGroup>
+</Project>

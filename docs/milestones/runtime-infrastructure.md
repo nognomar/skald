@@ -69,7 +69,13 @@ buffering is bounded and delivery, loss, and shutdown behavior are tested.
 
 - [ ] Introduce the minimal `Skald.DependencyInjection` source-generated
   composition workflow: singleton registrations, constructor injection,
-  strongly typed construction, and explicit ownership.
+  factories, aliases, strongly typed construction, and explicit ownership.
+- [ ] Generate modules in their declaring assemblies. Import only public
+  registered services; verify that internal implementations remain internal
+  across assembly boundaries. Preserve singleton identity through aliases.
+- [ ] Support a concrete parent container instance supplied via the child
+  constructor. Verify shared parent services, independent child lifetimes,
+  and compile-time diagnostics for conflicting visible registrations.
 - [ ] Diagnose missing or ambiguous dependencies, cycles, and invalid
   constructor selection at compile time. Test valid and invalid graphs.
 - [ ] Verify singleton identity, dependency-safe disposal order, and
@@ -86,8 +92,9 @@ buffering is bounded and delivery, loss, and shutdown behavior are tested.
   specific verification limitation.
 
 **Exit:** The application composes logging and its configuration with generated
-construction code; invalid static graphs are rejected and resource lifetime
-behavior is verified. No runtime reflection-based construction.
+construction code; invalid static graphs are rejected, module visibility and
+parent-child composition preserve ownership, and resource lifetime behavior
+is verified. No runtime reflection-based construction.
 
 ### 4. Performance evidence
 
@@ -138,9 +145,9 @@ messages use the new logging subsystem.
 ## Open implementation choices
 
 - Log storage location defaults and file naming at application composition.
-- DI registration syntax, generator/runtime project boundaries, and any
-  compiler tooling references; defer additional lifetimes and configuration
-  features until actual consumers require them.
+- DI generator implementation details and approved compiler tooling
+  references; defer additional lifetimes and configuration features until
+  actual consumers require them.
 - Benchmark harness. Discuss any new framework or dependency with
   the owner before adding it. A benchmark skill may be introduced once the
   repeatable workflow is established.
@@ -188,4 +195,24 @@ exception text that does not fit at all is reported in the output, rejections
 wake an idle consumer, and tests release blocked output when they fail. On the
 same setup, both configurations built without warnings, all 64 test cases
 passed, and each test executable passed 100 consecutive runs. The limitations
+above still apply.
+
+On 2026-12-22 local graph generation, the first of three increments of step 3,
+was implemented as described in the
+[dependency injection project](../../src/DependencyInjection/Skald.DependencyInjection/README.md).
+On Windows x64 with SDK 11.0.101 and Roslyn 5.12.0:
+
+- The solution built in Debug and Release with zero warnings and errors, and
+  all 187 test cases passed in each configuration, 123 of them for dependency
+  injection.
+- The tests cover valid graphs and generated code, compile-time diagnostics,
+  aliases, factories, disposal order, and cleanup after failures.
+- The items of step 3 stay open. Modules, parent containers and use by an
+  application are not implemented, and no Native AOT publish was exercised.
+
+Later on 2026-12-22 local graph generation was revised after an independent
+review: `dynamic` dependencies are rejected, nullable annotations are checked
+for registered services as well as inputs, and registrations accept an explicit
+property name. On the same setup, both configurations built without warnings and
+all 260 test cases passed, 196 of them for dependency injection. The limitations
 above still apply.
