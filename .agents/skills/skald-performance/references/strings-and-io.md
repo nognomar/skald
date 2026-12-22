@@ -19,7 +19,7 @@
 
 ## File access, buffers and compression
 
-- Runtime file access belongs inside the Platform file system boundary, not gameplay or renderer internals. Use offset-based RandomAccess with File.OpenHandle as a possible desktop implementation for concurrent reads without a shared stream position. Preserve partial-read, EOF, error, cancellation and handle lifetime semantics.
+- Use standard .NET file APIs directly, as established in ADR 0002 and ADR 0009. Keep platform-specific storage location policy in application configuration or composition. Consider offset-based RandomAccess with File.OpenHandle for concurrent reads without a shared stream position. Preserve partial-read, EOF, error, cancellation and handle lifetime semantics.
 - Avoid redundant copying when providing an in-memory stream. Check availability of .NET 11 memory-backed stream types and choose APIs with the needed ownership, mutability and seek behavior; do not assume all targets support a suggested type.
 - Consider span-based compression APIs when content or save formats require compression. For sustained workloads, compare reusable encoder/decoder instances with one-shot calls, including native context allocation, reset, concurrency and disposal.
 - Zstandard, Brotli and Deflate are candidate technologies, not selected SKALD formats. Compare ratio, throughput, decode latency, memory, interoperability and corruption handling on representative assets. Do not add a codec or dependency solely because the original skill reports a synthetic speedup.

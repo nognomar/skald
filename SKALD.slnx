@@ -1,9 +1,15 @@
 <Solution>
+    <Folder Name="/Logging/">
+        <Project Path="src/Logging/Skald.Logging/Skald.Logging.csproj"/>
+    </Folder>
     <Folder Name="/Platform/">
         <Project Path="src/Platform/Skald.Platform.Sdl/Skald.Platform.Sdl.csproj"/>
     </Folder>
     <Folder Name="/Rendering/">
         <Project Path="src/Rendering/Skald.Rendering.Vulkan/Skald.Rendering.Vulkan.csproj"/>
+    </Folder>
+    <Folder Name="/Tests/">
+        <Project Path="tests/Logging/Skald.Logging.Tests/Skald.Logging.Tests.csproj"/>
     </Folder>
     <Folder Name="/Tools/">
         <Project Path="src/Tools/Skald.Sandbox/Skald.Sandbox.csproj"/>

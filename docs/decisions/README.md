@@ -18,6 +18,7 @@ This directory contains concise Architecture Decision Records (ADRs) for SKALD. 
 | 0010 | [Isolation of third-party dependencies](0010-third-party-dependency-isolation.md)              | Accepted |
 | 0011 | [Compile-time dependency injection](0011-compile-time-dependency-injection.md)                 | Accepted |
 | 0012 | [Repository-local development dependencies](0012-repository-local-development-dependencies.md) | Accepted |
+| 0013 | [Testing framework](0013-testing-framework.md)                                                 | Accepted |
 
 ## Convention
 

@@ -17,3 +17,6 @@ SKALD is in the early stages of development.
 - [First Triangle milestone](docs/milestones/first-triangle.md)
 - [Architecture decision records](docs/decisions/README.md)
 - [Vulkan rendering bootstrap and development setup](src/Rendering/Skald.Rendering.Vulkan/README.md)
+- [Logging](src/Logging/Skald.Logging/README.md)
+
+Run the maintained tests from the repository root with `dotnet test --solution SKALD.slnx`; see [ADR 0013](docs/decisions/0013-testing-framework.md).

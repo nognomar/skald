@@ -40,6 +40,27 @@ access to platform-specific storage.
   specialized optimizations. Follow [ADR 0004](0004-performance-policy.md).
   A queue implementation or unsafe optimization is not an accepted design
   merely because it is expected to be faster.
+- Create one explicitly owned `LoggingRuntime` per application and inject
+  concrete category `Logger` instances through constructors. Do not introduce
+  a static logger, service locator or logger interface.
+- As the baseline, format enabled messages into strings on the producer with
+  the invariant culture, and submit them to a bounded `Channel<T>` without
+  waiting. A dedicated thread writes plain UTF-8 text. Reject entries that do
+  not fit the queue or whose message exceeds the length limit, with the same
+  policy for every level, and count each kind of rejection. Truncate exception
+  text, with an explicit marker, instead of rejecting its message. If the
+  marker does not fit either, keep the whole message and record the omission in
+  the entry, so that the consumer states it in the output.
+- Stop using a destination after its first output failure, without retries,
+  while the others continue. Expose losses and failures through a status
+  snapshot. Rejections for a full queue or an oversized message also wake the
+  consumer, which combines pending losses into one warning once the queue is
+  empty. Do not synchronize producers with shutdown only to classify a
+  rejection exactly: the total is exact, but a full-queue rejection concurrent
+  with shutdown can be counted as stopped. Warn once about each output failure by writing directly to the
+  healthy destinations, never through the queue. Normal shutdown drains
+  accepted entries; there is no durability guarantee for crashes or power
+  loss, and no bounded shutdown time.
 
 ## Rationale
 
@@ -59,9 +80,12 @@ future diagnostics, profiling, and metric collection.
 - The initial scope is Windows desktop runtime storage and logging, not a
   new asset system, virtual file system, production console SDK integration,
   or general-purpose diagnostics framework.
-- The log location configuration, queue implementation, logger API,
-  message representation, and overflow policy remain choices
-  to resolve through the [Runtime Infrastructure milestone](../milestones/runtime-infrastructure.md).
+- The baseline is a correct reference for measurement, not a final performance
+  design. Its default limits are functional choices, not measured budgets.
+  Queue, message representation and batching can change with evidence from the
+  [Runtime Infrastructure milestone](../milestones/runtime-infrastructure.md).
+- The detailed contract is documented with the
+  [logging project](../../src/Logging/Skald.Logging/README.md).
 - Runtime Infrastructure is scheduled before resuming First Cube step 3.2.
   Preserve the verified rendering baseline and demonstrate that its
   diagnostics still work through the logging subsystem.

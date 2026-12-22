@@ -18,21 +18,21 @@ The accepted direction is recorded in
 
 ### 1. Logging research and design
 
-- [ ] Review the ZLogger source from the owner-provided checkout under
+- [x] Review the ZLogger source from the owner-provided checkout under
   `.local/`. Record the exact revision and inspect its license and any
   relevant third-party notices before considering code reuse.
-- [ ] Trace the enabled and disabled logging paths: API design, level
+- [x] Trace the enabled and disabled logging paths: API design, level
   filtering, message representation, formatting, allocations, ownership,
   and compile-time generation.
-- [ ] Analyze concurrency and delivery: producer synchronization, queue
+- [x] Analyze concurrency and delivery: producer synchronization, queue
   implementation and capacity, saturation behavior, consumer scheduling,
   batching, file and console I/O, error handling, and shutdown.
-- [ ] Distinguish Unity-specific and Microsoft.Extensions.Logging integration
+- [x] Distinguish Unity-specific and Microsoft.Extensions.Logging integration
   requirements from techniques applicable to standalone .NET and Native AOT.
-- [ ] Review existing tests and benchmarks, including what their workloads
+- [x] Review existing tests and benchmarks, including what their workloads
   actually measure. Separate source-backed observations, upstream benchmark
   results, and unverified performance hypotheses.
-- [ ] Record findings in `.local/reports/` with source file references,
+- [x] Record findings in `.local/reports/` with source file references,
   trade-offs, and a recommendation for each relevant technique. Define
   the proposed SKALD API, concurrency model, delivery guarantees, and
   baseline verification plan; agree on the test framework and project
@@ -46,20 +46,20 @@ correctness checks and comparative measurements.
 
 ### 2. Logging baseline
 
-- [ ] Introduce `Skald.Logging` with explicit instance ownership and
+- [x] Introduce `Skald.Logging` with explicit instance ownership and
   lifecycle. Configure levels and filter disabled messages before formatting.
-- [ ] Implement bounded concurrent message ingestion, a dedicated consumer,
+- [x] Implement bounded concurrent message ingestion, a dedicated consumer,
   batched output, and console and file output destinations using standard
   .NET APIs.
 - [ ] Configure the log storage location at application composition; define
   file creation, resource ownership, path handling, and I/O failure behavior.
   Verify these behaviors with isolated fixtures once a test setup is agreed.
-- [ ] Define queue saturation policy, visibility of dropped messages,
+- [x] Define queue saturation policy, visibility of dropped messages,
   output failures, and orderly shutdown. Specify which guarantees apply to
   normal shutdown versus abrupt process termination.
-- [ ] Define message ownership and timestamps. Do not retain borrowed native
+- [x] Define message ownership and timestamps. Do not retain borrowed native
   callback memory or defer access to mutable producer-owned values.
-- [ ] Verify concurrent producers, disabled logging, ordering according to
+- [x] Verify concurrent producers, disabled logging, ordering according to
   the documented contract, saturation, errors, and draining at shutdown.
 
 **Exit:** Producers can log without performing output I/O themselves;
@@ -137,15 +137,11 @@ messages use the new logging subsystem.
 
 ## Open implementation choices
 
-- Log storage location defaults, file naming, and file creation policy.
-- Logging API and message representation, logger configuration, levels,
-  timestamp policy, and ordering guarantees across concurrent producers.
-- Queue capacity, overflow policy for different severity levels, consumer
-  wake-up and batching strategy, and output failure behavior.
+- Log storage location defaults and file naming at application composition.
 - DI registration syntax, generator/runtime project boundaries, and any
   compiler tooling references; defer additional lifetimes and configuration
   features until actual consumers require them.
-- Benchmark and test harness. Discuss any new framework or dependency with
+- Benchmark harness. Discuss any new framework or dependency with
   the owner before adding it. A benchmark skill may be introduced once the
   repeatable workflow is established.
 - Quantitative performance targets based on representative engine workloads.
@@ -165,4 +161,31 @@ On 2026-12-22, after adopting direct .NET file I/O, the remaining solution
 built in Debug and Release with SDK 11.0.101 using
 `dotnet build SKALD.slnx -c <configuration> --disable-build-servers -m:1`.
 Both builds completed with zero warnings and errors. This checks the
-solution configuration, not the unimplemented logging or DI behavior.
+solution configuration, not logging or DI behavior.
+
+On 2026-12-22 the logging baseline (step 2) was implemented as described in the
+[logging project](../../src/Logging/Skald.Logging/README.md), following the
+owner-approved plan based on the ZLogger research (step 1), with the test setup
+of [ADR 0013](../decisions/0013-testing-framework.md). On Windows x64 with SDK
+11.0.101:
+
+- The solution built in Debug and Release with zero warnings and errors.
+- `dotnet test --solution SKALD.slnx` discovered and passed 54 test cases in
+  each configuration. The Release test executable also passed 100 consecutive
+  runs, and Rider discovered and passed the same 54 cases.
+- The tests cover filtering, formatting, concurrent producers and order,
+  overload, oversized messages, exception text truncation, file policy, output
+  failures and their warnings, and shutdown, including racing submissions.
+- A build with AOT compatibility analyzers enabled reported no warnings. No
+  Native AOT publish has exercised the library, and no performance has been
+  measured.
+- No application uses the logger yet, so the storage location item of step 2
+  stays open. File creation, ownership, paths and I/O failures are implemented
+  and tested through `LoggingOptions.FilePath`.
+
+Later on 2026-12-22 the baseline was revised after an independent review:
+exception text that does not fit at all is reported in the output, rejections
+wake an idle consumer, and tests release blocked output when they fail. On the
+same setup, both configurations built without warnings, all 64 test cases
+passed, and each test executable passed 100 consecutive runs. The limitations
+above still apply.
