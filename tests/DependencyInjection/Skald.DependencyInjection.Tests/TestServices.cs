@@ -3,7 +3,7 @@ namespace Skald.DependencyInjection.Tests;
 /// <summary>
 /// Records the lifecycle of the services of one container.
 /// </summary>
-internal sealed class Journal
+public sealed class Journal
 {
     private readonly Dictionary<string, Exception> _failures = [];
 
@@ -41,7 +41,7 @@ internal sealed class Settings(Journal journal) : IDisposable
     }
 }
 
-internal abstract class TrackedService : IDisposable
+public abstract class TrackedService : IDisposable
 {
     private readonly Journal _journal;
 

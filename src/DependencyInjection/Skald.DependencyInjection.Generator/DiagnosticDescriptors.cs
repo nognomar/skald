@@ -21,10 +21,10 @@ internal static class DiagnosticDescriptors
         "SKDI004", "Unsupported container composition", "{0}");
 
     public static readonly DiagnosticDescriptor DuplicateService = Create(
-        "SKDI005", "Duplicate service", "Service '{0}' is provided more than once; each type can have one registration or constructor input");
+        "SKDI005", "Duplicate service", "Service '{0}' is provided more than once; each type can come from only one registration, imported module, parent container or constructor input");
 
     public static readonly DiagnosticDescriptor MissingDependency = Create(
-        "SKDI006", "Missing dependency", "'{0}' requires '{1}' for constructor parameter '{2}', but the container neither registers this exact type nor receives it as a constructor input");
+        "SKDI006", "Missing dependency", "'{0}' requires '{1}' for constructor parameter '{2}', but no registration, constructor input, or public service of an imported module or the parent container has this exact type");
 
     public static readonly DiagnosticDescriptor MissingAliasTarget = Create(
         "SKDI007", "Missing alias target", "Alias '{0}' refers to '{1}', which {2}");

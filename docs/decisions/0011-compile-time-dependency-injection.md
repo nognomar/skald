@@ -93,6 +93,14 @@ application graph grows.
   types are in the same assembly. An imported module has one instance per
   owning container. Treat a module as an atomic construction and ownership
   boundary; do not flatten its internal graph across assemblies.
+- The generator marks generated public service properties with
+  `GeneratedServiceAttribute` as a shared compile-time metadata protocol.
+  This allows downstream generators to recognize registered and forwarded
+  services in compiled assemblies, including reference assemblies, without
+  mistaking unrelated public properties for services. The attribute is not
+  a user-facing registration or export mechanism and is not used for runtime
+  resolution. Validate the public instance property shape when reading it;
+  the marker alone does not override accessibility or establish ownership.
 - Distinguish module composition from parent container composition. A child
   borrows the public registered services of an already constructed, concrete
   parent instance; it does not construct them again or inherit the parent

@@ -71,32 +71,6 @@ public sealed class DiagnosticTests
             "SKDI003", attribute);
     }
 
-    [Fact]
-    public void ImportsAreReportedAsUnsupported()
-    {
-        GeneratorRun.ExecuteInvalid(
-            """
-            public sealed partial class Module : IApplicationContainerModule { public partial Module(); }
-            [Import<Module>]
-            public sealed partial class Container : IApplicationContainer { public partial Container(); }
-            """,
-            "SKDI004", "Import<Module>");
-    }
-
-    [Theory]
-    [InlineData("Parent parent")]
-    [InlineData("IApplicationContainer parent")]
-    public void ParentContainersAreReportedAsUnsupported(string parameter)
-    {
-        GeneratorRun.ExecuteInvalid(
-            $$"""
-              public sealed partial class Parent : IApplicationContainer { public partial Parent(); }
-              public class Service(Parent parent) { public Parent Parent => parent; }
-              public sealed partial class Container : IApplicationContainer { public partial Container({{parameter}}); }
-              """,
-            "SKDI004", "parent");
-    }
-
     [Theory]
     [InlineData("Singleton<Service>", "SKDI005")]
     [InlineData("Singleton<Service, Derived>", "SKDI005")]

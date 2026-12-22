@@ -4,7 +4,7 @@
 
 ## Goal
 
-Introduce a dedicated high-performance logging subsystem using standard
+Introduce a dedicated logging subsystem using standard
 .NET I/O and compile-time application composition before resuming First
 Cube step 3.2. Keep platform-specific log location policy at application
 composition and potentially blocking log output off engine producer threads.
@@ -67,18 +67,18 @@ buffering is bounded and delivery, loss, and shutdown behavior are tested.
 
 ### 3. Compile-time dependency injection
 
-- [ ] Introduce the minimal `Skald.DependencyInjection` source-generated
+- [x] Introduce the minimal `Skald.DependencyInjection` source-generated
   composition workflow: singleton registrations, constructor injection,
   factories, aliases, strongly typed construction, and explicit ownership.
-- [ ] Generate modules in their declaring assemblies. Import only public
+- [x] Generate modules in their declaring assemblies. Import only public
   registered services; verify that internal implementations remain internal
   across assembly boundaries. Preserve singleton identity through aliases.
-- [ ] Support a concrete parent container instance supplied via the child
+- [x] Support a concrete parent container instance supplied via the child
   constructor. Verify shared parent services, independent child lifetimes,
   and compile-time diagnostics for conflicting visible registrations.
-- [ ] Diagnose missing or ambiguous dependencies, cycles, and invalid
+- [x] Diagnose missing or ambiguous dependencies, cycles, and invalid
   constructor selection at compile time. Test valid and invalid graphs.
-- [ ] Verify singleton identity, dependency-safe disposal order, and
+- [x] Verify singleton identity, dependency-safe disposal order, and
   cleanup of partially constructed graphs. Keep engine lifecycle
   orchestration separate from DI.
 - [ ] Design registration so that application options can select from
@@ -96,23 +96,7 @@ construction code; invalid static graphs are rejected, module visibility and
 parent-child composition preserve ownership, and resource lifetime behavior
 is verified. No runtime reflection-based construction.
 
-### 4. Performance evidence
-
-- [ ] Establish reproducible benchmark workloads and the baseline before
-  proposing performance-oriented unsafe code or a specialized queue.
-- [ ] Measure disabled logging overhead, enabled producer latency (including
-  tail latency under contention), allocations, consumer throughput, and
-  saturation behavior. Record workload, environment, and results.
-- [ ] Compare candidate optimizations against the baseline with correctness
-  checks and representative workloads. Consider standard .NET primitives
-  such as Channel<T> first; do not assume a final queue technology.
-- [ ] Select the implementation using measured benefits and maintenance
-  trade-offs. Record known limitations and avoid arbitrary performance claims.
-
-**Exit:** Measured performance and correctness evidence justify the chosen
-implementation. No unsupported zero-allocation or latency guarantees.
-
-### 5. Integration and regression
+### 4. Integration and regression
 
 - [ ] Replace existing runtime diagnostic Console calls in the Vulkan
   backend and Sandbox with the logging API. Direct command-line usage output
@@ -138,7 +122,6 @@ messages use the new logging subsystem.
 | Composition       | Generated DI composes logging and its configuration; invalid graphs, singleton identity, disposal and failure cleanup are tested.      |
 | Producer behavior | No output I/O on producer threads; disabled messages avoid unnecessary formatting; behavior under a full queue is explicit and tested. |
 | Resource lifetime | Logging and file resources have explicit ownership; normal shutdown drains according to the documented contract.                       |
-| Performance       | Reproducible measurements establish producer overhead, allocations, contention, and throughput; optimizations are evidence-driven.     |
 | Regression        | Both existing Sandbox triangle scenes remain working, with Vulkan diagnostics and window lifecycle verified.                           |
 | Deployment        | No unapproved dependencies; preserve Native AOT compatibility and report any unverified publish paths.                                 |
 
@@ -148,10 +131,16 @@ messages use the new logging subsystem.
 - DI generator implementation details and approved compiler tooling
   references; defer additional lifetimes and configuration features until
   actual consumers require them.
-- Benchmark harness. Discuss any new framework or dependency with
-  the owner before adding it. A benchmark skill may be introduced once the
-  repeatable workflow is established.
-- Quantitative performance targets based on representative engine workloads.
+
+## Deferred performance work
+
+Logging performance benchmarking and tuning are not milestone exit conditions
+or scheduled prerequisites for First Cube. Keep the correct, tested baseline
+and profile representative workloads when a concrete performance problem or
+unmet performance requirement arises. If logging is a meaningful contributor,
+measure the relevant costs, compare candidate changes, and verify their impact
+on the actual workload according to [ADR 0004](../decisions/0004-performance-policy.md).
+No quantitative performance guarantees have been established.
 
 ## Non-goals
 
@@ -216,3 +205,25 @@ for registered services as well as inputs, and registrations accept an explicit
 property name. On the same setup, both configurations built without warnings and
 all 260 test cases passed, 196 of them for dependency injection. The limitations
 above still apply.
+
+Later on 2026-12-22 modules and parent containers, the second increment of step
+3, were implemented. On the same setup:
+
+- The solution built in Debug and Release with zero warnings and errors, and
+  all 334 test cases passed in each configuration, 270 of them for dependency
+  injection.
+- The tests compile modules, containers and their children into separate
+  assemblies, including against reference assemblies, and run the result. They
+  cover hidden internal services, shared instances, construction and disposal
+  order, cleanup after failures, conflicts, cycles and missing dependencies.
+- A temporary solution of four projects outside the repository built and ran
+  with ordinary project references.
+- Use by an application and a Native AOT publish are still open, as are the
+  remaining items of step 3. The increment awaits an independent review.
+
+Later on 2026-12-22 this increment was revised after an independent review:
+unsupported generic parents produce an error instead of an endless analysis, and
+the generator checks the form of marked properties in other assemblies. On the
+same setup, both configurations built without warnings and all 346 test cases
+passed, 282 of them for dependency injection. The revision awaits a second
+review.

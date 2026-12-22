@@ -21,6 +21,7 @@ internal sealed class KnownTypes
         ServiceFactory = compilation.GetTypeByMetadataName(Namespace + "IServiceFactory`1");
         Disposable = compilation.GetSpecialType(SpecialType.System_IDisposable);
         AsyncDisposable = compilation.GetTypeByMetadataName("System.IAsyncDisposable");
+        GeneratedService = compilation.GetTypeByMetadataName(Namespace + "GeneratedServiceAttribute");
         Object = compilation.GetSpecialType(SpecialType.System_Object);
     }
 
@@ -45,6 +46,11 @@ internal sealed class KnownTypes
     }
 
     public INamedTypeSymbol? Factory
+    {
+        get;
+    }
+
+    public INamedTypeSymbol? GeneratedService
     {
         get;
     }
@@ -101,6 +107,11 @@ internal sealed class KnownTypes
     public bool IsContainerOrModule(ITypeSymbol type)
     {
         return Implements(type, Container) || Implements(type, Module);
+    }
+
+    public bool IsGeneratedService(ISymbol member)
+    {
+        return GeneratedService is not null && member.GetAttributes().Any(attribute => SymbolEqualityComparer.Default.Equals(attribute.AttributeClass, GeneratedService));
     }
 
     public bool IsOnlyAsyncDisposable(ITypeSymbol type)

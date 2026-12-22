@@ -71,12 +71,16 @@ public sealed class GeneratedCodeTests
                     }
                 }
 
+                [global::Skald.DependencyInjection.GeneratedService]
                 public global::Game.Sound Sound { get; }
 
+                [global::Skald.DependencyInjection.GeneratedService]
                 public global::Game.IRenderer Renderer => this.RendererSource;
 
+                [global::Skald.DependencyInjection.GeneratedService]
                 public global::Game.IRendererSource RendererSource { get; }
 
+                [global::Skald.DependencyInjection.GeneratedService]
                 public global::Game.Device Device { get; }
 
                 public void Dispose()

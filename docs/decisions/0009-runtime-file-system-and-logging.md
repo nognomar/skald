@@ -4,7 +4,7 @@
 
 **Recorded:** 2026-12-21
 
-**Revised:** 2026-12-22
+**Revised:** 2026-12-23
 
 ## Context
 
@@ -35,9 +35,10 @@ access to platform-specific storage.
   logging consumers; file output uses standard .NET I/O.
   Native callback data must be copied while valid, and managed exceptions
   must not escape the native boundary.
-- Establish a correct baseline and measure producer overhead, allocations,
-  throughput, contention, and behavior under saturation before choosing
-  specialized optimizations. Follow [ADR 0004](0004-performance-policy.md).
+- Establish a correct baseline. Defer performance benchmarking and specialized
+  optimizations until profiling identifies a concrete performance problem
+  involving logging. Measure the relevant costs and validate improvements
+  under representative workloads. Follow [ADR 0004](0004-performance-policy.md).
   A queue implementation or unsafe optimization is not an accepted design
   merely because it is expected to be faster.
 - Create one explicitly owned `LoggingRuntime` per application and inject
@@ -82,8 +83,9 @@ future diagnostics, profiling, and metric collection.
   or general-purpose diagnostics framework.
 - The baseline is a correct reference for measurement, not a final performance
   design. Its default limits are functional choices, not measured budgets.
-  Queue, message representation and batching can change with evidence from the
-  [Runtime Infrastructure milestone](../milestones/runtime-infrastructure.md).
+  Queue, message representation and batching can change when profiling and
+  comparative measurements justify the change. Benchmark completion is not
+  a requirement for the Runtime Infrastructure milestone.
 - The detailed contract is documented with the
   [logging project](../../src/Logging/Skald.Logging/README.md).
 - Runtime Infrastructure is scheduled before resuming First Cube step 3.2.

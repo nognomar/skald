@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Emit;
 using Skald.DependencyInjection.Generator;
 
 namespace Skald.DependencyInjection.Tests;
@@ -116,5 +117,77 @@ internal sealed class GeneratorRun
         Assert.Equal(FilePath, position.Path);
         Assert.True(source.Substring(span.Start, span.Length) == expectedLocation, $"{name} is located at '{source.Substring(span.Start, span.Length)}'.");
         Assert.Equal(source[..span.Start].Count(character => character == '\n'), position.StartLinePosition.Line);
+    }
+
+    /// <summary>
+    /// Compiles a valid library with its own generated code.
+    /// </summary>
+    public static CompiledLibrary CompileLibrary(string name, string source, params MetadataReference[] references)
+    {
+        var input = CreateCompilation(source, references).WithAssemblyName(name);
+        CreateDriver().RunGeneratorsAndUpdateCompilation(input, out var output, out var diagnostics, TestContext.Current.CancellationToken);
+        Assert.Empty(diagnostics);
+        return CreateLibrary(output);
+    }
+
+    /// <summary>
+    /// Compiles a valid library whose containers and modules are not checked by the generator.
+    /// </summary>
+    public static CompiledLibrary CompileLibraryWithoutGenerator(string name, string source, params MetadataReference[] references)
+    {
+        return CreateLibrary(CreateCompilation(source, references).WithAssemblyName(name));
+    }
+
+    private static CompiledLibrary CreateLibrary(Compilation compilation)
+    {
+        Assert.Empty(compilation.GetDiagnostics(TestContext.Current.CancellationToken).Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning));
+        return new CompiledLibrary(compilation);
+    }
+}
+
+/// <summary>
+/// How a compilation refers to another assembly.
+/// </summary>
+public enum ReferenceKind
+{
+    /// <summary>
+    /// The compiled assembly, including its internal members.
+    /// </summary>
+    Implementation,
+
+    /// <summary>
+    /// The reference assembly that the .NET SDK passes to the compiler for project references.
+    /// </summary>
+    ReferenceAssembly,
+
+    /// <summary>
+    /// The compilation itself, as in an editor.
+    /// </summary>
+    Compilation
+}
+
+internal sealed class CompiledLibrary(Compilation compilation)
+{
+    public byte[] Image
+    {
+        get;
+    } = Emit(compilation, new EmitOptions());
+
+    public MetadataReference GetReference(ReferenceKind kind)
+    {
+        return kind switch
+        {
+            ReferenceKind.Implementation => MetadataReference.CreateFromImage(Image),
+            ReferenceKind.ReferenceAssembly => MetadataReference.CreateFromImage(Emit(compilation, new EmitOptions(true, includePrivateMembers: false))),
+            _ => compilation.ToMetadataReference()
+        };
+    }
+
+    private static byte[] Emit(Compilation compilation, EmitOptions options)
+    {
+        using var stream = new MemoryStream();
+        var result = compilation.Emit(stream, options: options, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(result.Success, string.Join(Environment.NewLine, result.Diagnostics));
+        return stream.ToArray();
     }
 }

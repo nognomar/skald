@@ -16,9 +16,15 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
     private readonly Dictionary<ITypeSymbol, Registration> _services = new(SymbolEqualityComparer.Default);
 
     /// <summary>
-    /// Set if the graph is invalid because of code for which the compiler itself reports an error.
+    /// Set if the graph is invalid because of an error reported elsewhere: by the compiler, or for the declaration of a
+    /// parent or module.
     /// </summary>
-    private bool _hasCompilerErrors;
+    private bool _hasErrorsElsewhere;
+
+    /// <summary>
+    /// The constructor parameter that receives the parent container.
+    /// </summary>
+    private IParameterSymbol? _parent;
 
     /// <summary>
     /// Returns null for classes that have nothing to do with dependency injection.
@@ -50,8 +56,33 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
             return CreateResult(null);
         }
 
-        ReadInputs(constructor);
-        ReadRegistrations();
+        var constructionOrder = BuildGraph(constructor, isModule);
+        return CreateResult(ContainerEmitter.Emit(container, constructor, _parent, _registrations, constructionOrder));
+    }
+
+    /// <summary>
+    /// Returns the public services of the class. Diagnostics are left to the analysis of the class itself.
+    /// </summary>
+    private ServiceSurface GetSurface()
+    {
+        var isModule = KnownTypes.Implements(container, knownTypes.Module);
+        var isDeclarationValid = GetDeclarationProblem(isModule && KnownTypes.Implements(container, knownTypes.Container)) is null;
+        if (!isDeclarationValid || FindConstructor() is not { } constructor)
+        {
+            return new ServiceSurface([], false);
+        }
+
+        var constructionOrder = BuildGraph(constructor, isModule);
+        return ServiceSurface.FromGraph(_registrations, constructionOrder is not null);
+    }
+
+    /// <summary>
+    /// Returns the nodes of the graph with dependencies first, or null if it has errors.
+    /// </summary>
+    private List<Registration>? BuildGraph(IMethodSymbol constructor, bool isModule)
+    {
+        ReadInputs(constructor, isModule);
+        ReadRegistrations(isModule);
         AssignPropertyNames();
         foreach (var registration in _registrations)
         {
@@ -60,8 +91,7 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
         }
 
         var constructionOrder = SortByDependencies();
-        var isValid = _diagnostics.Count == 0 && !_hasCompilerErrors;
-        return CreateResult(ContainerEmitter.Emit(container, constructor, _registrations, isValid ? constructionOrder : null));
+        return _diagnostics.Count == 0 && !_hasErrorsElsewhere ? constructionOrder : null;
     }
 
     private static bool IsAccessibilityModifier(SyntaxToken modifier)
@@ -148,8 +178,8 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
             return "must not declare Dispose, which is generated";
         }
 
-        return container.GetMembers(ContainerEmitter.OwnedServicesField).Length > 0
-            ? $"must not declare '{ContainerEmitter.OwnedServicesField}', which is reserved for generated code"
+        return container.GetMembers().FirstOrDefault(member => ContainerEmitter.IsFieldName(member.Name) || knownTypes.IsGeneratedService(member)) is { } reserved
+            ? $"must not declare '{reserved.Name}', whose name or attribute is reserved for generated code"
             : null;
     }
 
@@ -193,20 +223,23 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
         return isValid ? constructor : null;
     }
 
-    private void ReadInputs(IMethodSymbol constructor)
+    private void ReadInputs(IMethodSymbol constructor, bool isModule)
     {
         foreach (var parameter in constructor.Parameters)
         {
             if (TypeRules.ContainsError(parameter.Type))
             {
-                _hasCompilerErrors = true;
+                _hasErrorsElsewhere = true;
             }
             else if (KnownTypes.Implements(parameter.Type, knownTypes.Container))
             {
-                Report(DiagnosticDescriptors.UnsupportedComposition, parameter.Locations[0], $"Constructor parameter '{parameter.Name}' is a parent container, which is not supported yet");
-                _inputs[parameter.Type] = parameter;
+                ReadParent(parameter, isModule);
             }
-            else if (_inputs.ContainsKey(parameter.Type))
+            else if (KnownTypes.Implements(parameter.Type, knownTypes.Module))
+            {
+                Report(DiagnosticDescriptors.UnsupportedComposition, parameter.Locations[0], $"Constructor parameter '{parameter.Name}' is a module; use the Import attribute instead");
+            }
+            else if (_inputs.ContainsKey(parameter.Type) || _services.ContainsKey(parameter.Type))
             {
                 Report(DiagnosticDescriptors.DuplicateService, parameter.Locations[0], Display(parameter.Type));
             }
@@ -215,6 +248,118 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
                 _inputs.Add(parameter.Type, parameter);
             }
         }
+    }
+
+    /// <summary>
+    /// Adds the public services of the parent container that the constructor parameter receives.
+    /// </summary>
+    private void ReadParent(IParameterSymbol parameter, bool isModule)
+    {
+        if (GetParentProblem(parameter, isModule) is { } problem)
+        {
+            Report(DiagnosticDescriptors.UnsupportedComposition, parameter.Locations[0], $"Constructor parameter '{parameter.Name}' {problem}");
+            return;
+        }
+
+        _parent = parameter;
+        var parent = (INamedTypeSymbol)parameter.Type;
+        if (HasParentCycle(parent, parameter.Locations[0]))
+        {
+            return;
+        }
+
+        foreach (var service in ReadSurface(parent).Services)
+        {
+            AddService(new Registration(RegistrationKind.ParentService, service.Value, service.Value, service.Key, parameter.Locations[0]));
+        }
+    }
+
+    private string? GetParentProblem(IParameterSymbol parameter, bool isModule)
+    {
+        if (isModule)
+        {
+            return "is a container, but a module can only depend on services";
+        }
+
+        if (parameter.Type is INamedTypeSymbol { IsGenericType: true })
+        {
+            return "is a generic container, which is not supported";
+        }
+
+        if (!IsParentType(parameter.Type))
+        {
+            return "must have a concrete container class as its type, because an interface or abstract class does not determine which services the parent has";
+        }
+
+        if (parameter.NullableAnnotation == NullableAnnotation.Annotated)
+        {
+            return "is a parent container and must not be nullable";
+        }
+
+        return _parent is not null ? "is a second parent container; only one is supported" : null;
+    }
+
+    /// <summary>
+    /// Whether the type can be a parent. Generic containers are not supported. Excluding them also bounds the search for
+    /// cycles, because a generic class can name an endless series of constructed types as parents.
+    /// </summary>
+    private bool IsParentType(ITypeSymbol type)
+    {
+        return type is INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false, IsGenericType: false } && KnownTypes.Implements(type, knownTypes.Container);
+    }
+
+    /// <summary>
+    /// Whether following the parents does not end. Such containers can never be constructed, and reading their services
+    /// would not terminate. Reports the cycle if this container is part of it.
+    /// </summary>
+    private bool HasParentCycle(INamedTypeSymbol parent, Location location)
+    {
+        var path = new List<INamedTypeSymbol> { container };
+        for (var current = parent; current is not null; current = GetParentType(current))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var cycleStart = path.FindIndex(member => SymbolEqualityComparer.Default.Equals(member, current));
+            path.Add(current);
+            if (cycleStart == 0)
+            {
+                Report(DiagnosticDescriptors.DependencyCycle, location, string.Join(" -> ", path.Select(Display)));
+            }
+            else if (cycleStart > 0)
+            {
+                _hasErrorsElsewhere = true;
+            }
+
+            if (cycleStart >= 0)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Returns the parent that <see cref="ReadParent"/> selects for the type. Selecting another one would hide cycles.
+    /// </summary>
+    private INamedTypeSymbol? GetParentType(INamedTypeSymbol type)
+    {
+        return type.InstanceConstructors
+            .SelectMany(constructor => constructor.Parameters)
+            .Where(parameter => parameter.NullableAnnotation != NullableAnnotation.Annotated)
+            .Select(parameter => parameter.Type)
+            .FirstOrDefault(IsParentType) as INamedTypeSymbol;
+    }
+
+    /// <summary>
+    /// Returns the public services of a parent or module, which may be declared in this compilation or another assembly.
+    /// </summary>
+    private ServiceSurface ReadSurface(INamedTypeSymbol type)
+    {
+        var surface = IsDeclaredHere(type)
+            ? new ContainerAnalyzer(compilation, knownTypes, type, cancellationToken).GetSurface()
+            : ServiceSurface.FromMetadata(type, knownTypes);
+        _hasErrorsElsewhere |= !surface.IsValid;
+        return surface;
     }
 
     private bool IsRegistration(AttributeData attribute)
@@ -242,14 +387,14 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
         return IsAttribute(attribute, knownTypes.Alias) ? RegistrationKind.Alias : null;
     }
 
-    private void ReadRegistrations()
+    private void ReadRegistrations(bool isModule)
     {
         foreach (var attribute in container.GetAttributes())
         {
             var location = GetLocation(attribute);
             if (IsAttribute(attribute, knownTypes.Import))
             {
-                Report(DiagnosticDescriptors.UnsupportedComposition, location, "Importing modules is not supported yet");
+                ReadImport(attribute.AttributeClass!.TypeArguments[0], location, isModule);
                 continue;
             }
 
@@ -263,20 +408,71 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
             var target = typeArguments[typeArguments.Length - 1];
             if (HasCompilerError(kind, service, target) || attribute.ConstructorArguments.Any(argument => argument.Kind == TypedConstantKind.Error))
             {
-                _hasCompilerErrors = true;
+                _hasErrorsElsewhere = true;
                 continue;
             }
 
-            var registration = new Registration(kind, service, target, attribute.ConstructorArguments.FirstOrDefault().Value as string, location);
-            _registrations.Add(registration);
-            if (_inputs.ContainsKey(service) || _services.ContainsKey(service))
-            {
-                Report(DiagnosticDescriptors.DuplicateService, location, Display(service));
-            }
-            else
-            {
-                _services.Add(service, registration);
-            }
+            AddService(new Registration(kind, service, target, attribute.ConstructorArguments.FirstOrDefault().Value as string, location));
+        }
+    }
+
+    /// <summary>
+    /// Adds a module as one node of the graph, together with its public services.
+    /// </summary>
+    private void ReadImport(ITypeSymbol type, Location location, bool isModule)
+    {
+        if (isModule)
+        {
+            Report(DiagnosticDescriptors.UnsupportedComposition, location, "Modules cannot import other modules; import them into the container and pass services through constructors");
+            return;
+        }
+
+        if (TypeRules.ContainsError(type)
+            || !compilation.IsSymbolAccessibleWithin(type, container)
+            || !type.IsReferenceType
+            || !KnownTypes.Implements(type, knownTypes.Module))
+        {
+            // The compiler rejects the attribute.
+            _hasErrorsElsewhere = true;
+            return;
+        }
+
+        if (type is not INamedTypeSymbol { TypeKind: TypeKind.Class, IsAbstract: false } module)
+        {
+            Report(DiagnosticDescriptors.UnsupportedComposition, location, $"'{Display(type)}' cannot be imported, because it is not a concrete module class");
+            return;
+        }
+
+        if (_registrations.Any(registration => registration.Kind == RegistrationKind.Module && SymbolEqualityComparer.Default.Equals(registration.TargetType, module)))
+        {
+            // Repeated imports refer to the same instance.
+            return;
+        }
+
+        var moduleCount = _registrations.Count(registration => registration.Kind == RegistrationKind.Module);
+        var node = new Registration(RegistrationKind.Module, module, module, null, location) { FieldName = $"{ContainerEmitter.ModuleFieldPrefix}{moduleCount}" };
+        _registrations.Add(node);
+        foreach (var service in ReadSurface(module).Services)
+        {
+            AddService(new Registration(RegistrationKind.ModuleService, service.Value, service.Value, service.Key, location) { Module = node });
+        }
+    }
+
+    private bool IsDeclaredHere(ISymbol symbol)
+    {
+        return SymbolEqualityComparer.Default.Equals(symbol.ContainingAssembly, compilation.Assembly);
+    }
+
+    private void AddService(Registration registration)
+    {
+        _registrations.Add(registration);
+        if (_inputs.ContainsKey(registration.ServiceType) || _services.ContainsKey(registration.ServiceType))
+        {
+            Report(DiagnosticDescriptors.DuplicateService, registration.Location, Display(registration.ServiceType));
+        }
+        else
+        {
+            _services.Add(registration.ServiceType, registration);
         }
     }
 
@@ -307,7 +503,7 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
     private void AssignPropertyNames()
     {
         var owners = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var registration in _registrations)
+        foreach (var registration in _registrations.Where(registration => registration.Kind != RegistrationKind.Module))
         {
             var service = registration.ServiceType;
             if (GetServiceProblem(service) is { } problem)
@@ -360,7 +556,7 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
             return "the name of the container";
         }
 
-        if (name is ContainerEmitter.DisposeMethod or ContainerEmitter.OwnedServicesField)
+        if (name == ContainerEmitter.DisposeMethod || ContainerEmitter.IsFieldName(name))
         {
             return "a generated member";
         }
@@ -384,6 +580,12 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
 
     private string? GetServiceProblem(ITypeSymbol service)
     {
+        if (TypeRules.ContainsError(service))
+        {
+            // Only possible for services of other assemblies.
+            return "it belongs to an assembly that is not referenced";
+        }
+
         if (service.TypeKind is not (TypeKind.Class or TypeKind.Interface or TypeKind.Delegate))
         {
             return "a service must be a class, an interface or a delegate";
@@ -404,22 +606,31 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
 
     private void Resolve(Registration registration)
     {
-        if (registration.Kind == RegistrationKind.Alias)
+        switch (registration.Kind)
         {
-            ResolveAlias(registration);
-            return;
-        }
+            case RegistrationKind.Alias:
+                ResolveAlias(registration);
+                return;
+            case RegistrationKind.ModuleService:
+            case RegistrationKind.ParentService:
+                return;
+            case RegistrationKind.Module when TypeRules.GetNamingObstacle(registration.TargetType, compilation) is { } obstacle:
+                Report(DiagnosticDescriptors.UnsupportedComposition, registration.Location, $"'{Display(registration.TargetType)}' cannot be imported: {obstacle}");
+                return;
+            case RegistrationKind.Singleton or RegistrationKind.Factory:
+                CheckDisposal(registration);
+                if (GetImplementationProblem(registration.TargetType) is { } problem)
+                {
+                    // The service itself may already have been rejected for the same reason.
+                    if (!SymbolEqualityComparer.Default.Equals(registration.TargetType, registration.ServiceType) || GetServiceProblem(registration.ServiceType) is null)
+                    {
+                        Report(DiagnosticDescriptors.UnsupportedType, registration.Location, Display(registration.TargetType), problem);
+                    }
 
-        CheckDisposal(registration);
-        if (GetImplementationProblem(registration.TargetType) is { } problem)
-        {
-            // The service itself may already have been rejected for the same reason.
-            if (!SymbolEqualityComparer.Default.Equals(registration.TargetType, registration.ServiceType) || GetServiceProblem(registration.ServiceType) is null)
-            {
-                Report(DiagnosticDescriptors.UnsupportedType, registration.Location, Display(registration.TargetType), problem);
-            }
+                    return;
+                }
 
-            return;
+                break;
         }
 
         registration.Constructor = SelectConstructor(registration);
@@ -439,6 +650,12 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
         if (_services.TryGetValue(registration.TargetType, out var target))
         {
             registration.AliasTarget = target;
+            return;
+        }
+
+        if (_hasErrorsElsewhere)
+        {
+            // The missing service may be one of a parent or module that has errors itself.
             return;
         }
 
@@ -540,7 +757,21 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
     {
         if (TypeRules.ContainsError(parameter.Type))
         {
-            _hasCompilerErrors = true;
+            // The compiler only reports the type if the constructor is part of this compilation.
+            _hasErrorsElsewhere = true;
+            if (!IsDeclaredHere(parameter))
+            {
+                Report(DiagnosticDescriptors.UnsupportedConstructor, registration.Location, Display(registration.TargetType), $"has the parameter '{parameter.Name}' of type '{Display(parameter.Type)}', whose assembly is not referenced");
+            }
+        }
+        else if (knownTypes.IsContainerOrModule(parameter.Type) && registration.Kind == RegistrationKind.Module && IsDeclaredHere(parameter))
+        {
+            // The analysis of the module reports its parameter.
+            _hasErrorsElsewhere = true;
+        }
+        else if (knownTypes.IsContainerOrModule(parameter.Type))
+        {
+            Report(DiagnosticDescriptors.UnsupportedConstructor, registration.Location, Display(registration.TargetType), $"has the parameter '{parameter.Name}' of type '{Display(parameter.Type)}'; containers and modules are not services, so depend on the services themselves");
         }
         else if (parameter.Type.TypeKind == TypeKind.Dynamic)
         {
@@ -556,9 +787,9 @@ internal sealed class ContainerAnalyzer(Compilation compilation, KnownTypes know
             registration.Arguments.Add(new Argument(null, input));
             CheckNullability(registration, parameter, input.Type);
         }
-        else if (!_hasCompilerErrors)
+        else if (!_hasErrorsElsewhere)
         {
-            // Otherwise the missing type may be one that the compiler already rejected.
+            // Otherwise the missing type may be one that the compiler already rejected, or belong to an invalid parent or module.
             Report(DiagnosticDescriptors.MissingDependency, registration.Location, Display(registration.TargetType), Display(parameter.Type), parameter.Name);
         }
     }
